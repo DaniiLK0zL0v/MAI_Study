@@ -15,37 +15,32 @@
 ## Архитектура (паттерн Строитель)
 
 ```
-HotelDirector  ──(использует)──▶  «interface» HotelBuilder
-                                         ▲
-                      ┌──────────────────┴──────────────────┐
-             ResortHotelBuilder                    BusinessHotelBuilder
-                      │                                     │
-                      └──────────(создают)──────────────────┘
-                                         ▼
-                                       Hotel
+HotelDirector  ──(использует)──▶  «abstract» HotelBuilder
+                                           ▲
+                        ┌──────────────────┴──────────────────┐
+               ResortHotelBuilder                    BusinessHotelBuilder
+                        │                                     │
+                        └──────────(создают)──────────────────┘
+                                           ▼
+                                         Hotel
 ```
 
-| Класс / интерфейс | Роль в паттерне | Собственные атрибуты | Собственные методы (без геттеров и сеттеров) |
+| Класс | Роль в паттерне | Собственные атрибуты (все с геттерами и сеттерами) | Собственные методы (без геттеров и сеттеров) |
 |---|---|---|---|
-| `Hotel` | Продукт (заданный класс) | `name`, `city`, `hotelType`, `stars`, `roomCount`, `basePricePerNightCents`, `hasPool`, `hasConferenceHall`, `hasSpa`, `freeWifi` | `countAmenities()`, `calculateStayCost()`, `estimateMaxGuests()`, `isLuxury()`, `getSummary()` |
-| `HotelBuilder` | Абстрактный строитель (интерфейс) | — | `reset()`, `setLocation()`, `setCategory()`, `buildPool()`, `buildConferenceHall()`, `buildSpa()`, `enableWifi()`, `getBuilderType()`, `build()` |
-| `ResortHotelBuilder` | Конкретный строитель (курортный отель) | `hotel`, `defaultCity`, `resortTaxPercent`, `beachAccessIncluded`, `builtCount` | методы `HotelBuilder`, `applyResortMarkup()`, `resetStatistics()`, `getStatusReport()` |
-| `BusinessHotelBuilder` | Конкретный строитель (бизнес-отель) | `hotel`, `defaultCity`, `conferenceSeats`, `airportTransfer`, `builtCount` | методы `HotelBuilder`, `calculateAdjustedPrice()`, `resetStatistics()`, `getStatusReport()` |
-| `HotelDirector` | Директор | `builder`, `directorName`, `projectsCompleted`, `totalNightlyRate` | `buildEconomyHotel()`, `buildStandardHotel()`, `buildLuxuryHotel()`, `resetStats()`, `getDirectorStats()` |
+| `Hotel` | Продукт (заданный класс) | `name`, `city`, `stars`, `rooms`, `pricePerNight`, `hasPool`, `hasSpa`, `hasConferenceHall` | `calculateStayCost()`, `maxGuests()`, `isLuxury()`, `getInfo()` |
+| `HotelBuilder` | Абстрактный строитель | `hotel`, `defaultCity`, `builtCount` | `reset()`, `setupBase()`, `build()`, `adjustPrice()`, `buildMainFeature()`, `buildLuxuryFeatures()` |
+| `ResortHotelBuilder` | Конкретный строитель (курортный) | `seaDistanceMeters`, `poolCount`, `resortFee` | `isFirstLine()`, `adjustPrice()`, `buildMainFeature()`, `buildLuxuryFeatures()` |
+| `BusinessHotelBuilder` | Конкретный строитель (деловой) | `conferenceSeats`, `meetingRooms`, `airportTransfer` | `totalEventCapacity()`, `adjustPrice()`, `buildMainFeature()`, `buildLuxuryFeatures()` |
+| `HotelDirector` | Директор | `builder`, `directorName`, `completedProjects` | `buildEconomyHotel()`, `buildStandardHotel()`, `buildLuxuryHotel()`, `getSummary()` |
 
-Вспомогательный класс `Money` форматирует суммы в копейках (`long`) в строку вида `"15000.50"` с использованием `Locale.ROOT`.
+## Соблюдение SOLID и отсутствие дублирования
 
-## Соблюдение SOLID
-
-- **SRP (Единственная ответственность)**: `Hotel` отвечает за данные и расчёты отеля; конкретные строители — только за пошаговую сборку своего типа отеля; `HotelDirector` — за стандартные сценарии сборки.
-- **OCP (Открытость/закрытость)**: новый тип отеля (например, `BoutiqueHotelBuilder`) добавляется реализацией `HotelBuilder` без изменения `HotelDirector` и `Hotel`.
-- **LSP (Подстановка Лисков)**: любой `HotelBuilder` свободно подставляется в `HotelDirector` и возвращает корректный `Hotel`.
-- **ISP (Разделение интерфейсов)**: интерфейс `HotelBuilder` содержит только методы пошаговой сборки отеля.
-- **DIP (Инверсия зависимостей)**: `HotelDirector` зависит от абстракции `HotelBuilder`, а не от конкретных классов строителей.
+- **SRP**: `Hotel` хранит данные и расчёты отеля; строители отвечают за пошаговую конфигурацию своего типа отеля; `HotelDirector` задаёт порядок шагов сборки.
+- **OCP и DIP**: `HotelDirector` работает только с абстрактным классом `HotelBuilder` и вызывает единые полиморфные шаги (`buildMainFeature()`, `buildLuxuryFeatures()`) без единой проверки типа конкретного строителя. Новый тип строителя добавляется без изменения `HotelDirector`.
+- **LSP**: любой наследник `HotelBuilder` корректно подставляется в `HotelDirector`.
+- **DRY**: общее состояние сборки (`hotel`, `defaultCity`, `builtCount`) и общие шаги (`reset()`, `setupBase()`, `build()`) вынесены в `HotelBuilder` и не дублируются в подклассах.
 
 ## Сборка и проверка
-
-Нужен JDK 17 или новее.
 
 ```sh
 make            # javac -encoding UTF-8 --release 17 -Xlint:all -Werror  ->  build/classes

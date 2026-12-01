@@ -1,40 +1,21 @@
-import java.util.Locale;
-
 /**
- * Конкретный строитель для бизнес-отелей (Business).
- * Ориентирован на деловых путешественников: конференц-залы, Wi-Fi и трансфер.
+ * Конкретный строитель бизнес-отелей.
+ * Добавляет только деловые параметры (места в конференц-зале, переговорные, трансфер).
  */
-public class BusinessHotelBuilder implements HotelBuilder {
+public class BusinessHotelBuilder extends HotelBuilder {
 
-    private Hotel hotel;               // текущий собираемый объект отеля
-    private String defaultCity;        // деловой город по умолчанию
-    private int conferenceSeats;       // вместимость конференц-зала
-    private boolean airportTransfer;   // наличие трансфера из аэропорта
-    private int builtCount;            // количество собранных отелей
+    private int conferenceSeats;     // число мест в главном конференц-зале
+    private int meetingRooms;        // количество переговорных комнат
+    private boolean airportTransfer; // наличие трансфера из аэропорта
 
-    /**
-     * Создает строителя бизнес-отелей с указанными параметрами.
-     */
-    public BusinessHotelBuilder(String defaultCity, int conferenceSeats, boolean airportTransfer) {
-        setDefaultCity(defaultCity);
+    public BusinessHotelBuilder(String defaultCity, int conferenceSeats, int meetingRooms, boolean airportTransfer) {
+        super(defaultCity);
         setConferenceSeats(conferenceSeats);
-        this.airportTransfer = airportTransfer;
-        this.builtCount = 0;
-        initNewHotel();
+        setMeetingRooms(meetingRooms);
+        setAirportTransfer(airportTransfer);
     }
 
     // ===== Геттеры и сеттеры =====
-
-    public String getDefaultCity() {
-        return defaultCity;
-    }
-
-    public final void setDefaultCity(String defaultCity) {
-        if (defaultCity == null || defaultCity.isBlank()) {
-            throw new IllegalArgumentException("Default city must not be blank");
-        }
-        this.defaultCity = defaultCity.strip();
-    }
 
     public int getConferenceSeats() {
         return conferenceSeats;
@@ -47,117 +28,53 @@ public class BusinessHotelBuilder implements HotelBuilder {
         this.conferenceSeats = conferenceSeats;
     }
 
+    public int getMeetingRooms() {
+        return meetingRooms;
+    }
+
+    public final void setMeetingRooms(int meetingRooms) {
+        if (meetingRooms < 0) {
+            throw new IllegalArgumentException("Meeting rooms must not be negative");
+        }
+        this.meetingRooms = meetingRooms;
+    }
+
     public boolean hasAirportTransfer() {
         return airportTransfer;
     }
 
-    public void setAirportTransfer(boolean airportTransfer) {
+    public final void setAirportTransfer(boolean airportTransfer) {
         this.airportTransfer = airportTransfer;
     }
 
-    public int getBuiltCount() {
-        return builtCount;
-    }
-
-    // ===== Вспомогательные и собственные методы =====
-
-    // создает заготовку нового бизнес-отеля со значениями по умолчанию
-    private void initNewHotel() {
-        this.hotel = new Hotel("Unnamed Business", defaultCity, getBuilderType(), 3, 40, 6000_00);
-        // в бизнес-отеле быстрый Wi-Fi включен по умолчанию
-        this.hotel.setFreeWifi(true);
-    }
+    // ===== Собственные методы бизнес-строителя =====
 
     /**
-     * Добавляет сервисную надбавку за трансфер к стоимости ночи, если трансфер включен.
+     * Считает суммарную деловую вместимость (зал + переговорные по 10 человек).
      */
-    public long calculateAdjustedPrice(long baseCents) {
-        if (baseCents <= 0) {
+    public int totalEventCapacity() {
+        return conferenceSeats + meetingRooms * 10;
+    }
+
+    @Override
+    public int adjustPrice(int basePrice) {
+        if (basePrice <= 0) {
             throw new IllegalArgumentException("Base price must be positive");
         }
-        return airportTransfer ? baseCents + 1000_00 : baseCents;
-    }
-
-    /**
-     * Сбрасывает счетчик построенных отелей.
-     */
-    public void resetStatistics() {
-        this.builtCount = 0;
-    }
-
-    /**
-     * Возвращает отчет о состоянии строителя.
-     */
-    public String getStatusReport() {
-        return String.format(
-                Locale.ROOT,
-                "BusinessHotelBuilder[defaultCity=%s, confSeats=%d, transfer=%s, built=%d]",
-                defaultCity,
-                conferenceSeats,
-                airportTransfer,
-                builtCount
-        );
-    }
-
-    // ===== Методы интерфейса HotelBuilder =====
-
-    @Override
-    public HotelBuilder reset() {
-        initNewHotel();
-        return this;
+        // если включен трансфер из аэропорта, к цене добавляется сервисный сбор
+        return airportTransfer ? basePrice + 800 : basePrice;
     }
 
     @Override
-    public HotelBuilder setLocation(String name, String city) {
-        hotel.setName(name);
-        String targetCity = (city == null || city.isBlank()) ? defaultCity : city;
-        hotel.setCity(targetCity);
-        return this;
+    public void buildMainFeature() {
+        // главное удобство бизнес-отеля — конференц-зал
+        getHotel().setHasConferenceHall(true);
     }
 
     @Override
-    public HotelBuilder setCategory(int stars, int roomCount, long basePricePerNightCents) {
-        hotel.setStars(stars);
-        hotel.setRoomCount(roomCount);
-        hotel.setBasePricePerNightCents(calculateAdjustedPrice(basePricePerNightCents));
-        return this;
-    }
-
-    @Override
-    public HotelBuilder buildPool() {
-        hotel.setHasPool(true);
-        return this;
-    }
-
-    @Override
-    public HotelBuilder buildConferenceHall() {
-        hotel.setHasConferenceHall(true);
-        return this;
-    }
-
-    @Override
-    public HotelBuilder buildSpa() {
-        hotel.setHasSpa(true);
-        return this;
-    }
-
-    @Override
-    public HotelBuilder enableWifi() {
-        hotel.setFreeWifi(true);
-        return this;
-    }
-
-    @Override
-    public final String getBuilderType() {
-        return "Business";
-    }
-
-    @Override
-    public Hotel build() {
-        Hotel result = hotel;
-        builtCount++;
-        // сбрасываем состояние, чтобы следующий build() создавал независимый объект
-        initNewHotel();
-        return result;
+    public void buildLuxuryFeatures() {
+        // для бизнес-люкса дополнительно строятся бассейн и СПА-зона
+        getHotel().setHasPool(true);
+        getHotel().setHasSpa(true);
     }
 }

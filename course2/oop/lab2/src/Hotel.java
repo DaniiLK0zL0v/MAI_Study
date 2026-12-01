@@ -1,38 +1,36 @@
 import java.util.Locale;
 
 /**
- * Продукт в паттерне Строитель — Отель (заданный класс по варианту 11).
- * Содержит характеристики отеля и методы расчета стоимости проживания,
- * вместимости и уровня сервиса.
+ * Продукт в паттерне Строитель — Отель (вариант 11).
  */
 public class Hotel {
 
-    private String name;                  // название отеля
-    private String city;                  // город расположения
-    private String hotelType;             // тип отеля (Resort, Business, Custom)
-    private int stars;                    // категория в звездах (от 1 до 5)
-    private int roomCount;                // общее количество номеров
-    private long basePricePerNightCents;  // базовая стоимость ночи в копейках
-    private boolean hasPool;              // наличие бассейна
-    private boolean hasConferenceHall;    // наличие конференц-зала
-    private boolean hasSpa;               // наличие СПА-зоны
-    private boolean freeWifi;             // наличие бесплатного Wi-Fi
+    private String name;               // название отеля
+    private String city;               // город расположения
+    private int stars;                 // категория от 1 до 5 звезд
+    private int rooms;                 // количество номеров
+    private int pricePerNight;         // цена за одну ночь в рублях
+    private boolean hasPool;           // наличие бассейна
+    private boolean hasSpa;            // наличие СПА-зоны
+    private boolean hasConferenceHall; // наличие конференц-зала
 
     /**
-     * Создает отель с базовыми параметрами.
-     * Все методы проверки объявлены final, чтобы исключить предупреждение this-escape.
+     * Создает отель с основными параметрами. Дополнительные зоны по умолчанию выключены.
      */
-    public Hotel(String name, String city, String hotelType, int stars, int roomCount, long basePricePerNightCents) {
+    public Hotel(String name, String city, int stars, int rooms, int pricePerNight) {
         setName(name);
         setCity(city);
-        setHotelType(hotelType);
         setStars(stars);
-        setRoomCount(roomCount);
-        setBasePricePerNightCents(basePricePerNightCents);
-        this.hasPool = false;
-        this.hasConferenceHall = false;
-        this.hasSpa = false;
-        this.freeWifi = false;
+        setRooms(rooms);
+        setPricePerNight(pricePerNight);
+    }
+
+    // общая проверка непустых строковых параметров без дублирования в классах пакета
+    static String checkText(String value, String fieldName) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(fieldName + " must not be blank");
+        }
+        return value.strip();
     }
 
     // ===== Геттеры и сеттеры =====
@@ -42,11 +40,7 @@ public class Hotel {
     }
 
     public final void setName(String name) {
-        // название отеля не может быть пустым или состоять только из пробелов
-        if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("Hotel name must not be blank");
-        }
-        this.name = name.strip();
+        this.name = checkText(name, "Hotel name");
     }
 
     public String getCity() {
@@ -54,22 +48,7 @@ public class Hotel {
     }
 
     public final void setCity(String city) {
-        // город должен быть указан корректно
-        if (city == null || city.isBlank()) {
-            throw new IllegalArgumentException("City must not be blank");
-        }
-        this.city = city.strip();
-    }
-
-    public String getHotelType() {
-        return hotelType;
-    }
-
-    public final void setHotelType(String hotelType) {
-        if (hotelType == null || hotelType.isBlank()) {
-            throw new IllegalArgumentException("Hotel type must not be blank");
-        }
-        this.hotelType = hotelType.strip();
+        this.city = checkText(city, "City");
     }
 
     public int getStars() {
@@ -77,33 +56,32 @@ public class Hotel {
     }
 
     public final void setStars(int stars) {
-        // стандартная классификация отелей — от 1 до 5 звезд
         if (stars < 1 || stars > 5) {
             throw new IllegalArgumentException("Stars must be between 1 and 5");
         }
         this.stars = stars;
     }
 
-    public int getRoomCount() {
-        return roomCount;
+    public int getRooms() {
+        return rooms;
     }
 
-    public final void setRoomCount(int roomCount) {
-        if (roomCount <= 0) {
-            throw new IllegalArgumentException("Room count must be positive");
+    public final void setRooms(int rooms) {
+        if (rooms <= 0) {
+            throw new IllegalArgumentException("Rooms count must be positive");
         }
-        this.roomCount = roomCount;
+        this.rooms = rooms;
     }
 
-    public long getBasePricePerNightCents() {
-        return basePricePerNightCents;
+    public int getPricePerNight() {
+        return pricePerNight;
     }
 
-    public final void setBasePricePerNightCents(long basePricePerNightCents) {
-        if (basePricePerNightCents <= 0) {
-            throw new IllegalArgumentException("Base price per night must be positive");
+    public final void setPricePerNight(int pricePerNight) {
+        if (pricePerNight <= 0) {
+            throw new IllegalArgumentException("Price per night must be positive");
         }
-        this.basePricePerNightCents = basePricePerNightCents;
+        this.pricePerNight = pricePerNight;
     }
 
     public boolean hasPool() {
@@ -114,14 +92,6 @@ public class Hotel {
         this.hasPool = hasPool;
     }
 
-    public boolean hasConferenceHall() {
-        return hasConferenceHall;
-    }
-
-    public void setHasConferenceHall(boolean hasConferenceHall) {
-        this.hasConferenceHall = hasConferenceHall;
-    }
-
     public boolean hasSpa() {
         return hasSpa;
     }
@@ -130,94 +100,56 @@ public class Hotel {
         this.hasSpa = hasSpa;
     }
 
-    public boolean hasFreeWifi() {
-        return freeWifi;
+    public boolean hasConferenceHall() {
+        return hasConferenceHall;
     }
 
-    public void setFreeWifi(boolean freeWifi) {
-        this.freeWifi = freeWifi;
+    public void setHasConferenceHall(boolean hasConferenceHall) {
+        this.hasConferenceHall = hasConferenceHall;
     }
 
-    // ===== Собственные методы класса (не входят в геттеры/сеттеры) =====
+    // ===== Собственные методы класса =====
 
     /**
-     * Подсчитывает количество дополнительных удобств в отеле.
+     * Считает стоимость проживания за указанное число ночей.
      */
-    public int countAmenities() {
-        int count = 0;
-        if (hasPool) {
-            count++;
-        }
-        if (hasConferenceHall) {
-            count++;
-        }
-        if (hasSpa) {
-            count++;
-        }
-        if (freeWifi) {
-            count++;
-        }
-        return count;
-    }
-
-    /**
-     * Рассчитывает итоговую стоимость проживания за указанное число ночей.
-     * Если запрошен СПА-пакет, проверяет его наличие и добавляет 15% к стоимости.
-     */
-    public long calculateStayCost(int nights, boolean includeSpa) {
+    public int calculateStayCost(int nights) {
         if (nights <= 0) {
             throw new IllegalArgumentException("Nights must be positive");
         }
-        if (includeSpa && !hasSpa) {
-            throw new IllegalArgumentException("Spa service is not available in this hotel");
-        }
-        long total = basePricePerNightCents * nights;
-        if (includeSpa) {
-            // надбавка 15% за СПА-обслуживание в целых копейках
-            total += (total * 15) / 100;
-        }
-        return total;
+        return nights * pricePerNight;
     }
 
     /**
-     * Оценивает максимальную вместимость отеля при заданном среднем числе гостей в номере.
+     * Считает максимальную вместимость отеля при заданном числе гостей в номере.
      */
-    public int estimateMaxGuests(int averageGuestsPerRoom) {
-        if (averageGuestsPerRoom <= 0) {
-            throw new IllegalArgumentException("Average guests per room must be positive");
+    public int maxGuests(int guestsPerRoom) {
+        if (guestsPerRoom <= 0) {
+            throw new IllegalArgumentException("Guests per room must be positive");
         }
-        return roomCount * averageGuestsPerRoom;
+        return rooms * guestsPerRoom;
     }
 
     /**
-     * Определяет, относится ли отель к классу люкс (5 звезд и не менее 3 удобств).
+     * Проверяет, относится ли отель к классу люкс (5 звезд, бассейн и СПА).
      */
     public boolean isLuxury() {
-        return stars == 5 && countAmenities() >= 3;
+        return stars == 5 && hasPool && hasSpa;
     }
 
     /**
-     * Формирует подробную строку с описанием всех характеристик отеля.
+     * Возвращает краткое текстовое описание отеля.
      */
-    public String getSummary() {
+    public String getInfo() {
         return String.format(
                 Locale.ROOT,
-                "%s [%s] (%s, %d*, %d rooms, %s/night, pool=%s, conf=%s, spa=%s, wifi=%s)",
-                name,
-                hotelType,
-                city,
-                stars,
-                roomCount,
-                Money.format(basePricePerNightCents),
-                hasPool,
-                hasConferenceHall,
-                hasSpa,
-                freeWifi
+                "%s (%s, %d*, %d rooms, %d RUB/night, pool=%s, spa=%s, conf=%s)",
+                name, city, stars, rooms, pricePerNight, hasPool, hasSpa, hasConferenceHall
         );
     }
 
     @Override
     public String toString() {
-        return getSummary();
+        return getInfo();
     }
 }

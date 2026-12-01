@@ -1,52 +1,97 @@
 /**
- * Интерфейс Строителя (Builder) для пошагового создания объекта Hotel.
- * Позволяет отделить алгоритм конструирования отеля от его конкретного представления
- * (соблюдение принципа инверсии зависимостей DIP и открытости/закрытости OCP).
+ * Абстрактный строитель отеля (Builder).
+ * Хранит общее состояние сборки (текущий отель, город, счетчик проектов),
+ * чтобы не дублировать поля и базовые шаги в конкретных строителях.
  */
-public interface HotelBuilder {
+public abstract class HotelBuilder {
+
+    private Hotel hotel;         // текущий собираемый объект отеля
+    private String defaultCity;  // город строительства для данного строителя
+    private int builtCount;      // количество завершенных проектов
 
     /**
-     * Сбрасывает состояние строителя и начинает сборку нового отеля.
+     * Инициализирует строителя и подготавливает пустую заготовку отеля.
      */
-    HotelBuilder reset();
+    public HotelBuilder(String defaultCity) {
+        setDefaultCity(defaultCity);
+        setBuiltCount(0);
+        reset();
+    }
+
+    // ===== Геттеры и сеттеры =====
+
+    public Hotel getHotel() {
+        return hotel;
+    }
+
+    public final void setHotel(Hotel hotel) {
+        if (hotel == null) {
+            throw new IllegalArgumentException("Hotel must not be null");
+        }
+        this.hotel = hotel;
+    }
+
+    public String getDefaultCity() {
+        return defaultCity;
+    }
+
+    public final void setDefaultCity(String defaultCity) {
+        this.defaultCity = Hotel.checkText(defaultCity, "Default city");
+    }
+
+    public int getBuiltCount() {
+        return builtCount;
+    }
+
+    public final void setBuiltCount(int builtCount) {
+        if (builtCount < 0) {
+            throw new IllegalArgumentException("Built count must not be negative");
+        }
+        this.builtCount = builtCount;
+    }
+
+    // ===== Общие и абстрактные методы сборки =====
 
     /**
-     * Задает название и город расположения отеля.
+     * Начинает сборку нового отеля с начальными параметрами.
      */
-    HotelBuilder setLocation(String name, String city);
+    public final void reset() {
+        this.hotel = new Hotel("Draft", defaultCity, 3, 20, 3000);
+    }
 
     /**
-     * Задает звездность, число номеров и базовую цену за ночь в копейках.
+     * Заполняет базовые характеристики отеля и рассчитывает цену через adjustPrice().
      */
-    HotelBuilder setCategory(int stars, int roomCount, long basePricePerNightCents);
+    public void setupBase(String name, int stars, int rooms, int basePrice) {
+        hotel.setName(name);
+        hotel.setCity(defaultCity);
+        hotel.setStars(stars);
+        hotel.setRooms(rooms);
+        hotel.setPricePerNight(adjustPrice(basePrice));
+    }
 
     /**
-     * Добавляет бассейн в проект отеля.
+     * Завершает сборку, увеличивает счетчик и подготавливает строителя к следующему проекту.
      */
-    HotelBuilder buildPool();
+    public Hotel build() {
+        Hotel result = hotel;
+        builtCount++;
+        reset();
+        return result;
+    }
 
     /**
-     * Добавляет конференц-зал в проект отеля.
+     * Пересчитывает базовую стоимость ночи с учетом специфики конкретного типа отеля.
      */
-    HotelBuilder buildConferenceHall();
+    public abstract int adjustPrice(int basePrice);
 
     /**
-     * Добавляет СПА-центр в проект отеля.
+     * Добавляет главное профильное удобство (реализуется каждым строителем по-своему).
      */
-    HotelBuilder buildSpa();
+    public abstract void buildMainFeature();
 
     /**
-     * Включает бесплатный Wi-Fi для гостей.
+     * Добавляет дополнительные удобства класса люкс.
      */
-    HotelBuilder enableWifi();
-
-    /**
-     * Возвращает тип строителя для идентификации и отчетов.
-     */
-    String getBuilderType();
-
-    /**
-     * Завершает сборку и возвращает готовый объект Hotel.
-     */
-    Hotel build();
+    public abstract void buildLuxuryFeatures();
 }

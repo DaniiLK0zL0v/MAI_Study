@@ -1,69 +1,51 @@
 /**
- * Демонстрация работы порождающего паттерна "Строитель" (Builder) на примере отелей.
- * Показывает сборку через директора, смену строителя, ручную цепочку вызовов
- * и проверку некорректных входных данных.
+ * Демонстрация порождающего паттерна Строитель (вариант 11 — Отель).
  */
 public class Main {
 
     public static void main(String[] args) {
-        // 1. Создаем двух разных строителей: курортного и бизнес-отеля
-        ResortHotelBuilder resortBuilder = new ResortHotelBuilder("Sochi", 10, true);
-        BusinessHotelBuilder businessBuilder = new BusinessHotelBuilder("Moscow", 120, true);
+        // 1. Создаем двух конкретных строителей: курортного и делового
+        ResortHotelBuilder resortBuilder = new ResortHotelBuilder("Sochi", 80, 2, 500);
+        BusinessHotelBuilder businessBuilder = new BusinessHotelBuilder("Moscow", 120, 4, true);
 
-        // 2. Создаем директора и строим отели через курортного строителя
+        // 2. Директор строит линейку курортных отелей по единым шагам
         HotelDirector director = new HotelDirector(resortBuilder, "Ivanov");
 
-        System.out.println("=== Building via Director (ResortBuilder) ===");
-        Hotel ecoResort = director.buildEconomyHotel("Sea Breeze", "Anapa");
-        Hotel stdResort = director.buildStandardHotel("Palm Bay", "");
-        Hotel luxResort = director.buildLuxuryHotel("Grand Riviera", "Sochi");
+        System.out.println("=== Resort hotels via Director ===");
+        Hotel ecoResort = director.buildEconomyHotel("Sea Breeze");
+        Hotel stdResort = director.buildStandardHotel("Palm Bay");
+        Hotel luxResort = director.buildLuxuryHotel("Grand Riviera");
 
-        System.out.println(ecoResort.getSummary());
-        System.out.println(stdResort.getSummary());
-        System.out.println(luxResort.getSummary());
-        System.out.println("Luxury check for Grand Riviera: " + luxResort.isLuxury());
-        System.out.println("5 nights with SPA at Grand Riviera: " + Money.format(luxResort.calculateStayCost(5, true)));
-        System.out.println("Estimated guests (2 per room): " + luxResort.estimateMaxGuests(2));
+        System.out.println(ecoResort);
+        System.out.println(stdResort);
+        System.out.println(luxResort);
+        System.out.println("First line resort: " + resortBuilder.isFirstLine());
+        System.out.println("Grand Riviera is luxury: " + luxResort.isLuxury());
+        System.out.println("5 nights at Grand Riviera: " + luxResort.calculateStayCost(5) + " RUB");
+        System.out.println("Max guests (2 per room): " + luxResort.maxGuests(2));
 
-        // 3. Переключаем директора на бизнес-строителя (полиморфизм и DIP)
+        // 3. Переключаем директора на бизнес-строителя без изменения кода директора (OCP и DIP)
         System.out.println();
-        System.out.println("=== Switching Director to BusinessBuilder ===");
+        System.out.println("=== Business hotels via Director ===");
         director.setBuilder(businessBuilder);
 
-        Hotel stdBusiness = director.buildStandardHotel("Metro Plaza", "");
-        Hotel luxBusiness = director.buildLuxuryHotel("Sky Tower", "Saint Petersburg");
+        Hotel stdBusiness = director.buildStandardHotel("Metro Plaza");
+        Hotel luxBusiness = director.buildLuxuryHotel("Sky Tower");
 
-        System.out.println(stdBusiness.getSummary());
-        System.out.println(luxBusiness.getSummary());
-        System.out.println(director.getDirectorStats());
-        System.out.println(resortBuilder.getStatusReport());
-        System.out.println(businessBuilder.getStatusReport());
+        System.out.println(stdBusiness);
+        System.out.println(luxBusiness);
+        System.out.println("Business event capacity: " + businessBuilder.totalEventCapacity() + " seats");
+        System.out.println(director.getSummary());
+        System.out.println("Built by resort builder: " + resortBuilder.getBuiltCount());
+        System.out.println("Built by business builder: " + businessBuilder.getBuiltCount());
 
-        // 4. Ручная сборка кастомного отеля без директора (цепочка вызовов)
+        // 4. Ручная пошаговая сборка без директора
         System.out.println();
-        System.out.println("=== Custom Build without Director ===");
-        Hotel customHotel = resortBuilder.reset()
-                .setLocation("Mountain Chalet", "Krasnaya Polyana")
-                .setCategory(4, 25, 12000_00)
-                .buildSpa()
-                .enableWifi()
-                .build();
-        System.out.println(customHotel.getSummary());
-        System.out.println("Amenities count: " + customHotel.countAmenities());
-
-        // 5. Проверка обработки некорректных параметров
-        System.out.println();
-        System.out.println("=== Validation checks ===");
-        try {
-            ecoResort.calculateStayCost(2, true);
-        } catch (IllegalArgumentException e) {
-            System.out.println("Expected error (no SPA): " + e.getMessage());
-        }
-
-        try {
-            new Hotel("", "Moscow", "Custom", 3, 10, 1000_00);
-        } catch (IllegalArgumentException e) {
-            System.out.println("Expected error (blank name): " + e.getMessage());
-        }
+        System.out.println("=== Custom build without Director ===");
+        resortBuilder.reset();
+        resortBuilder.setupBase("Mountain Chalet", 4, 25, 10000);
+        resortBuilder.buildLuxuryFeatures();
+        Hotel customHotel = resortBuilder.build();
+        System.out.println(customHotel);
     }
 }

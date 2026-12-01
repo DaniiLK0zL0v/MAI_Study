@@ -2,24 +2,19 @@ import java.util.Locale;
 
 /**
  * Директор (Director) в паттерне Строитель.
- * Инкапсулирует стандартные сценарии (рецепты) сборки отелей разного уровня,
- * работая с любым строителем через интерфейс HotelBuilder.
+ * Управляет порядком шагов сборки, работая только с абстракцией HotelBuilder
+ * без проверок конкретного типа строителя (соблюдение OCP и DIP).
  */
 public class HotelDirector {
 
-    private HotelBuilder builder;    // текущий строитель отеля
-    private String directorName;     // имя руководителя проектов или компании
-    private int projectsCompleted;   // количество завершенных проектов
-    private long totalNightlyRate;   // суммарная стоимость одной ночи по всем проектам (в копейках)
+    private HotelBuilder builder;   // текущий строитель отелей
+    private String directorName;    // имя руководителя проектов
+    private int completedProjects;  // количество построенных отелей
 
-    /**
-     * Создает директора с заданным строителем и именем.
-     */
     public HotelDirector(HotelBuilder builder, String directorName) {
         setBuilder(builder);
         setDirectorName(directorName);
-        this.projectsCompleted = 0;
-        this.totalNightlyRate = 0;
+        setCompletedProjects(0);
     }
 
     // ===== Геттеры и сеттеры =====
@@ -30,7 +25,7 @@ public class HotelDirector {
 
     public final void setBuilder(HotelBuilder builder) {
         if (builder == null) {
-            throw new IllegalArgumentException("Hotel builder must not be null");
+            throw new IllegalArgumentException("Builder must not be null");
         }
         this.builder = builder;
     }
@@ -40,92 +35,64 @@ public class HotelDirector {
     }
 
     public final void setDirectorName(String directorName) {
-        if (directorName == null || directorName.isBlank()) {
-            throw new IllegalArgumentException("Director name must not be blank");
+        this.directorName = Hotel.checkText(directorName, "Director name");
+    }
+
+    public int getCompletedProjects() {
+        return completedProjects;
+    }
+
+    public final void setCompletedProjects(int completedProjects) {
+        if (completedProjects < 0) {
+            throw new IllegalArgumentException("Completed projects must not be negative");
         }
-        this.directorName = directorName.strip();
+        this.completedProjects = completedProjects;
     }
 
-    public int getProjectsCompleted() {
-        return projectsCompleted;
-    }
-
-    public long getTotalNightlyRate() {
-        return totalNightlyRate;
+    // общий начальный шаг для всех рецептов директора
+    private void startProject(String name, int stars, int rooms, int basePrice) {
+        builder.reset();
+        builder.setupBase(name, stars, rooms, basePrice);
+        completedProjects++;
     }
 
     // ===== Собственные методы директора =====
 
-    // фиксирует завершенный проект в статистике директора
-    private Hotel finalizeProject(Hotel hotel) {
-        projectsCompleted++;
-        totalNightlyRate += hotel.getBasePricePerNightCents();
-        return hotel;
+    /**
+     * Строит отель эконом-класса (2 звезды, без дополнительных зон).
+     */
+    public Hotel buildEconomyHotel(String name) {
+        startProject(name, 2, 30, 3500);
+        return builder.build();
     }
 
     /**
-     * Строит отель эконом-класса: 2 звезды, 30 номеров, базовый набор (Wi-Fi).
+     * Строит стандартный отель (4 звезды + профильное удобство выбранного строителя).
      */
-    public Hotel buildEconomyHotel(String name, String city) {
-        Hotel hotel = builder.reset()
-                .setLocation(name, city)
-                .setCategory(2, 30, 3500_00)
-                .enableWifi()
-                .build();
-        return finalizeProject(hotel);
+    public Hotel buildStandardHotel(String name) {
+        startProject(name, 4, 80, 7500);
+        builder.buildMainFeature();
+        return builder.build();
     }
 
     /**
-     * Строит стандартный отель: 4 звезды, 80 номеров, Wi-Fi и профильная зона.
+     * Строит отель класса люкс (5 звезд + профильное и люксовое удобства).
      */
-    public Hotel buildStandardHotel(String name, String city) {
-        builder.reset()
-                .setLocation(name, city)
-                .setCategory(4, 80, 7500_00)
-                .enableWifi();
-        // для курортного отеля добавляем бассейн, для бизнес-отеля — конференц-зал
-        if ("Resort".equals(builder.getBuilderType())) {
-            builder.buildPool();
-        } else {
-            builder.buildConferenceHall();
-        }
-        return finalizeProject(builder.build());
+    public Hotel buildLuxuryHotel(String name) {
+        startProject(name, 5, 150, 15000);
+        builder.buildMainFeature();
+        builder.buildLuxuryFeatures();
+        return builder.build();
     }
 
     /**
-     * Строит отель класса люкс: 5 звезд, 150 номеров и полный набор удобств.
+     * Возвращает краткую сводку о работе директора.
      */
-    public Hotel buildLuxuryHotel(String name, String city) {
-        Hotel hotel = builder.reset()
-                .setLocation(name, city)
-                .setCategory(5, 150, 18000_00)
-                .buildPool()
-                .buildConferenceHall()
-                .buildSpa()
-                .enableWifi()
-                .build();
-        return finalizeProject(hotel);
-    }
-
-    /**
-     * Сбрасывает статистику директора.
-     */
-    public void resetStats() {
-        this.projectsCompleted = 0;
-        this.totalNightlyRate = 0;
-    }
-
-    /**
-     * Возвращает текстовый отчет о выполненных директором проектах.
-     */
-    public String getDirectorStats() {
+    public String getSummary() {
         return String.format(
                 Locale.ROOT,
-                "Director %s (%s builder): completed=%d, sumNightlyRate=%s",
-                directorName,
-                builder.getBuilderType(),
-                projectsCompleted,
-                Money.format(totalNightlyRate)
+                "Director %s: completed %d projects",
+                directorName, completedProjects
         );
     }
 }
