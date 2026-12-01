@@ -1,0 +1,22 @@
+﻿=== Building via Director (ResortBuilder) ===
+Sea Breeze [Resort] (Anapa, 2*, 30 rooms, 3850.00/night, pool=true, conf=false, spa=false, wifi=true)
+Palm Bay [Resort] (Sochi, 4*, 80 rooms, 8250.00/night, pool=true, conf=false, spa=false, wifi=true)
+Grand Riviera [Resort] (Sochi, 5*, 150 rooms, 19800.00/night, pool=true, conf=true, spa=true, wifi=true)
+Luxury check for Grand Riviera: true
+5 nights with SPA at Grand Riviera: 113850.00
+Estimated guests (2 per room): 300
+
+=== Switching Director to BusinessBuilder ===
+Metro Plaza [Business] (Moscow, 4*, 80 rooms, 8500.00/night, pool=false, conf=true, spa=false, wifi=true)
+Sky Tower [Business] (Saint Petersburg, 5*, 150 rooms, 19000.00/night, pool=true, conf=true, spa=true, wifi=true)
+Director Ivanov (Business builder): completed=5, sumNightlyRate=59400.00
+ResortHotelBuilder[defaultCity=Sochi, tax=10%, beach=true, built=3]
+BusinessHotelBuilder[defaultCity=Moscow, confSeats=120, transfer=true, built=2]
+
+=== Custom Build without Director ===
+Mountain Chalet [Resort] (Krasnaya Polyana, 4*, 25 rooms, 13200.00/night, pool=true, conf=false, spa=true, wifi=true)
+Amenities count: 3
+
+=== Validation checks ===
+Expected error (no SPA): Spa service is not available in this hotel
+Expected error (blank name): Hotel name must not be blank
