@@ -1,0 +1,28 @@
+# Подавление ложных срабатываний Dr. Memory в стартовом коде и в printf библиотеки mingw-w64 (не код программы):
+#   ___chkstk_ms               - проба стека из compiler_rt (zig, stack_probe.zig)
+#   _pei386_runtime_relocator  - стартовый код mingw-w64 (crt/pseudo-reloc.c)
+#   __pformat_*                - внутренние функции форматирования чисел printf / fprintf в mingw-w64
+UNADDRESSABLE ACCESS
+name=startup stack probe (false positive)
+*!___chkstk_ms
+*!_pei386_runtime_relocator
+
+UNADDRESSABLE ACCESS
+name=stack probe in mingw printf %d (false positive)
+*!___chkstk_ms
+*!__pformat_int
+
+UNADDRESSABLE ACCESS
+name=stack probe in mingw printf %x (false positive)
+*!___chkstk_ms
+*!__pformat_xint
+
+UNADDRESSABLE ACCESS
+name=stack probe in mingw printf %f (false positive)
+*!___chkstk_ms
+*!__pformat_float
+
+UNADDRESSABLE ACCESS
+name=stack probe in mingw printf cvt (false positive)
+*!___chkstk_ms
+*!__pformat_efloat

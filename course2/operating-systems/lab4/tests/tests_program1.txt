@@ -1,0 +1,138 @@
+# Тесты для program1 (связывание с lib1.dll на этапе компиляции).
+# Вариант 11:
+#   команда "1 a dx" -> cos_derivative(a, dx) = (cos(a + dx) - cos(a)) / dx
+#   команда "2 k"    -> pi(k) по ряду Лейбница длины k
+#   команда "0"      -> сообщение об ошибке (переключение доступно только в program2)
+#
+# Ожидаемые значения сверены с эталоном на Python (32-битный IEEE-754 float).
+
+program: program1
+
+# ============================================================
+# Обычная работа функций контракта (реализация №1)
+# ============================================================
+
+name: производная cos(x) в точке 0 с шагом 0.1 (правая разность)
+input: 1 0 0.1
+out: -0.049958
+code: 0
+
+name: производная cos(x) в нескольких точках и с отрицательным шагом
+input: 1 1.5707963 0.1
+input: 1 -1 0.1
+input: 1 0.5 -0.1
+input: 1 0 1e-1
+outre: -0\.99833[34]
+outre: 0\.81307[67]
+outre: -0\.43478[34]
+out: -0.049958
+code: 0
+
+name: число пи по ряду Лейбница при разных k
+input: 2 1
+input: 2 2
+input: 2 5
+input: 2 10
+input: 2 100
+input: 2 1000
+input: 2 100000
+out: 4.000000
+out: 2.666667
+out: 3.339683
+out: 3.041840
+out: 3.131593
+out: 3.140593
+out: 3.141583
+code: 0
+
+name: пустой ввод - корректное завершение без вывода
+code: 0
+
+name: пустые строки, пробелы, табуляции и знак плюс у k
+input: 
+input:    	  
+input:    2   +10   
+input: 	1	0	0.1	
+out: 3.041840
+out: -0.049958
+code: 0
+
+name: файл с UTF-8 BOM и переводами строк Windows (CR LF)
+infile: tests/data/bom_crlf.txt
+out: -0.049958
+out: 3.041840
+code: 0
+
+name: длинная строка более 2000 символов (рост буфера через realloc)
+infile: tests/data/long_command.txt
+out: 3.041840
+code: 0
+
+# ============================================================
+# Обработка ошибок ввода и командной строки
+# ============================================================
+
+name: лишний аргумент командной строки
+args: extra
+err: Error: program1 takes no arguments, enter commands in standard input
+code: 1
+
+name: команда 0 в program1 сообщает об ошибке и продолжает работу
+input: 0
+input: 2 1
+out: 4.000000
+err: Error: program1: switching libraries (command 0) is only supported in program2
+code: 0
+
+name: неизвестная команда
+input: 3 10
+input: hello
+input: 2 1
+out: 4.000000
+err: Error: program1: unknown command '3' (use 0, 1 or 2)
+err: Error: program1: unknown command 'hello' (use 0, 1 or 2)
+code: 0
+
+name: ошибки аргументов команды 1 (число аргументов, не число, nan/inf, dx = 0, переполнение float)
+input: 1
+input: 1 0.5
+input: 1 0.5 0.1 0.2
+input: 1 abc 0.1
+input: 1 0.5 inf
+input: 1 nan 0.1
+input: 1 1e50 0.1
+input: 1 0.5 0
+input: 1 0.5 0.0
+input: 2 1
+out: 4.000000
+err: Error: program1: usage: 1 <a> <dx>
+err: Error: program1: usage: 1 <a> <dx>
+err: Error: program1: usage: 1 <a> <dx>
+err: Error: program1: arguments a and dx must be finite float numbers
+err: Error: program1: arguments a and dx must be finite float numbers
+err: Error: program1: arguments a and dx must be finite float numbers
+err: Error: program1: arguments a and dx must be finite float numbers
+err: Error: program1: step dx must not be zero
+err: Error: program1: step dx must not be zero
+code: 0
+
+name: ошибки аргументов команды 2 (нет аргумента, лишний, k <= 0, дробь, текст, переполнение int)
+input: 2
+input: 2 5 6
+input: 2 0
+input: 2 -5
+input: 2 1.5
+input: 2 abc
+input: 2 2147483648
+input: 2 99999999999
+input: 2 2
+out: 2.666667
+err: Error: program1: usage: 2 <k>
+err: Error: program1: usage: 2 <k>
+err: Error: program1: k must be an integer from 1 to 2147483647
+err: Error: program1: k must be an integer from 1 to 2147483647
+err: Error: program1: k must be an integer from 1 to 2147483647
+err: Error: program1: k must be an integer from 1 to 2147483647
+err: Error: program1: k must be an integer from 1 to 2147483647
+err: Error: program1: k must be an integer from 1 to 2147483647
+code: 0
