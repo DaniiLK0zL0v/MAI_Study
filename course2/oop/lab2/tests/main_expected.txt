@@ -1,4 +1,4 @@
-﻿=== Building via Director (ResortBuilder) ===
+=== Building via Director (ResortBuilder) ===
 Sea Breeze [Resort] (Anapa, 2*, 30 rooms, 3850.00/night, pool=true, conf=false, spa=false, wifi=true)
 Palm Bay [Resort] (Sochi, 4*, 80 rooms, 8250.00/night, pool=true, conf=false, spa=false, wifi=true)
 Grand Riviera [Resort] (Sochi, 5*, 150 rooms, 19800.00/night, pool=true, conf=true, spa=true, wifi=true)
