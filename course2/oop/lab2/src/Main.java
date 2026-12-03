@@ -1,14 +1,20 @@
 /**
- * Демонстрация порождающего паттерна Строитель (вариант 11 — Отель).
+ * Демонстрация работы порождающего паттерна "Строитель" (вариант 11 - Отель).
+ * Показывает:
+ * 1) сборку отелей разных категорий через директора с курортным строителем;
+ * 2) переключение того же директора на бизнес-строителя (полиморфизм, соблюдение OCP и DIP);
+ * 3) прямую пошаговую сборку нестандартного отеля через строителя без участия директора.
  */
 public class Main {
 
     public static void main(String[] args) {
-        // 1. Создаем двух конкретных строителей: курортного и делового
+        // 1. Создаем двух конкретных строителей с их собственными параметрами:
+        // курортный в Сочи (80 м до моря - первая линия, 2 бассейна, курортный сбор 500 руб.)
         ResortHotelBuilder resortBuilder = new ResortHotelBuilder("Sochi", 80, 2, 500);
+        // деловой в Москве (зал на 120 мест, 4 переговорные, включен трансфер из аэропорта)
         BusinessHotelBuilder businessBuilder = new BusinessHotelBuilder("Moscow", 120, 4, true);
 
-        // 2. Директор строит линейку курортных отелей по единым шагам
+        // 2. Создаем директора и поручаем ему построить три курортных отеля разного уровня
         HotelDirector director = new HotelDirector(resortBuilder, "Ivanov");
 
         System.out.println("=== Resort hotels via Director ===");
@@ -16,6 +22,7 @@ public class Main {
         Hotel stdResort = director.buildStandardHotel("Palm Bay");
         Hotel luxResort = director.buildLuxuryHotel("Grand Riviera");
 
+        // выводим карточки построенных отелей и проверяем собственные методы Hotel и ResortHotelBuilder
         System.out.println(ecoResort);
         System.out.println(stdResort);
         System.out.println(luxResort);
@@ -24,7 +31,8 @@ public class Main {
         System.out.println("5 nights at Grand Riviera: " + luxResort.calculateStayCost(5) + " RUB");
         System.out.println("Max guests (2 per room): " + luxResort.maxGuests(2));
 
-        // 3. Переключаем директора на бизнес-строителя без изменения кода директора (OCP и DIP)
+        // 3. Переключаем директора на бизнес-строителя: те же самые методы директора
+        // теперь создают деловые отели с конференц-залами без единого if внутри HotelDirector
         System.out.println();
         System.out.println("=== Business hotels via Director ===");
         director.setBuilder(businessBuilder);
@@ -39,7 +47,8 @@ public class Main {
         System.out.println("Built by resort builder: " + resortBuilder.getBuiltCount());
         System.out.println("Built by business builder: " + businessBuilder.getBuiltCount());
 
-        // 4. Ручная пошаговая сборка без директора
+        // 4. Паттерн Строитель позволяет собирать нестандартную конфигурацию напрямую без директора:
+        // например, 4-звездочное горное шале без обычного бассейна, но со СПА-комплексом
         System.out.println();
         System.out.println("=== Custom build without Director ===");
         resortBuilder.reset();

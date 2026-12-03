@@ -1,16 +1,25 @@
 /**
- * Абстрактный строитель отеля (Builder).
- * Хранит общее состояние сборки (текущий отель, город, счетчик проектов),
- * чтобы не дублировать поля и базовые шаги в конкретных строителях.
+ * Абстрактный строитель (Builder) для пошагового конструирования объектов Hotel.
+ *
+ * Почему абстрактный класс, а не интерфейс:
+ * у всех строителей отелей есть общее состояние (текущий собираемый отель, город по умолчанию,
+ * счетчик построенных объектов) и одинаковые базовые шаги (reset, setupBase, build).
+ * Вынесение их в абстрактный родительский класс полностью устраняет дублирование кода в подклассах.
+ *
+ * Собственные атрибуты (3): hotel, defaultCity, builtCount.
+ * Собственные методы (6):   reset(), setupBase(), build(),
+ *                           adjustPrice(), buildMainFeature(), buildLuxuryFeatures().
  */
 public abstract class HotelBuilder {
 
-    private Hotel hotel;         // текущий собираемый объект отеля
-    private String defaultCity;  // город строительства для данного строителя
-    private int builtCount;      // количество завершенных проектов
+    // общие приватные поля для любого строителя отелей
+    private Hotel hotel;         // текущая заготовка отеля, которую сейчас настраивает строитель
+    private String defaultCity;  // город, в котором данный строитель возводит отели
+    private int builtCount;      // сколько готовых отелей уже выпустил этот строитель
 
     /**
-     * Инициализирует строителя и подготавливает пустую заготовку отеля.
+     * Конструктор базового строителя: сохраняет город, обнуляет счетчик и сразу создает
+     * чистую черновую заготовку отеля через reset(), чтобы строитель был готов к работе.
      */
     public HotelBuilder(String defaultCity) {
         setDefaultCity(defaultCity);
@@ -25,6 +34,7 @@ public abstract class HotelBuilder {
     }
 
     public final void setHotel(Hotel hotel) {
+        // нельзя подставить пустую ссылку вместо собираемого отеля
         if (hotel == null) {
             throw new IllegalArgumentException("Hotel must not be null");
         }
@@ -36,6 +46,7 @@ public abstract class HotelBuilder {
     }
 
     public final void setDefaultCity(String defaultCity) {
+        // используем общую проверку непустой строки из класса Hotel
         this.defaultCity = Hotel.checkText(defaultCity, "Default city");
     }
 
@@ -44,34 +55,39 @@ public abstract class HotelBuilder {
     }
 
     public final void setBuiltCount(int builtCount) {
+        // количество построенных отелей не может быть отрицательным
         if (builtCount < 0) {
             throw new IllegalArgumentException("Built count must not be negative");
         }
         this.builtCount = builtCount;
     }
 
-    // ===== Общие и абстрактные методы сборки =====
+    // ===== Конкретные (общие) и абстрактные методы строителя =====
 
     /**
-     * Начинает сборку нового отеля с начальными параметрами.
+     * Метод 1: сбрасывает строителя - создает новый объект Hotel с начальными параметрами.
+     * Объявлен final, так как вызывается в конструкторе HotelBuilder.
      */
     public final void reset() {
         this.hotel = new Hotel("Draft", defaultCity, 3, 20, 3000);
     }
 
     /**
-     * Заполняет базовые характеристики отеля и рассчитывает цену через adjustPrice().
+     * Метод 2: заполняет общие параметры отеля (название, город, звезды, число номеров)
+     * и вычисляет итоговую цену ночи через полиморфный метод adjustPrice() подкласса.
      */
     public void setupBase(String name, int stars, int rooms, int basePrice) {
         hotel.setName(name);
         hotel.setCity(defaultCity);
         hotel.setStars(stars);
         hotel.setRooms(rooms);
+        // каждый подкласс считает свою надбавку к базовой цене (курортный сбор или трансфер)
         hotel.setPricePerNight(adjustPrice(basePrice));
     }
 
     /**
-     * Завершает сборку, увеличивает счетчик и подготавливает строителя к следующему проекту.
+     * Метод 3: завершает постройку отеля и отдает готовый продукт клиенту или директору.
+     * После выдачи результата сразу вызывает reset(), чтобы следующая сборка не меняла старый отель.
      */
     public Hotel build() {
         Hotel result = hotel;
@@ -81,17 +97,18 @@ public abstract class HotelBuilder {
     }
 
     /**
-     * Пересчитывает базовую стоимость ночи с учетом специфики конкретного типа отеля.
+     * Метод 4 (абстрактный): пересчитывает базовую цену за ночь с учетом специфики конкретного строителя.
      */
     public abstract int adjustPrice(int basePrice);
 
     /**
-     * Добавляет главное профильное удобство (реализуется каждым строителем по-своему).
+     * Метод 5 (абстрактный): строит главную профильную зону отеля
+     * (например, бассейн у курортного строителя или конференц-зал у делового).
      */
     public abstract void buildMainFeature();
 
     /**
-     * Добавляет дополнительные удобства класса люкс.
+     * Метод 6 (абстрактный): добавляет расширенный набор удобств для отеля класса люкс.
      */
     public abstract void buildLuxuryFeatures();
 }
