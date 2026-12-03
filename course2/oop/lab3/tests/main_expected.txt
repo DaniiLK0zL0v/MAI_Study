@@ -1,0 +1,17 @@
+=== Task 1: Single Warehouse Flow ===
+Restocked milk=5, bread=2
+Picker shift: STARTED
+Courier shift: STARTED
+Order #1 [DELIVERED] warehouse=Central, items=2 IDs (260 RUB), picker=Alexey, courier=Dmitry, ETA=09:06:00 (in 360s)
+Courier busy until (with return): 09:08:30
+Order #2 [DELIVERED] warehouse=Central, items=1 IDs (100 RUB), picker=Alexey, courier=Dmitry, ETA=09:13:00 (in 720s)
+Picker finish: COMPLETED -> Storekeeper Alexey (#101, balance=600 RUB, orders=2)
+Courier finish: COMPLETED -> Courier Dmitry (#201, balance=600 RUB, orders=2)
+Courier new shift at 12:00: STARTED
+
+=== Task 2: Multi-Warehouse Network ===
+Risky courier 1st shift attempt: NO_SHOW_FINED, balance=-500 RUB
+Risky courier 2nd shift attempt: STARTED
+Order #10 [DELIVERED] warehouse=NearDay, items=2 IDs (700 RUB), picker=Maria, courier=Oleg, ETA=14:06:00 (in 360s)
+Order #11 [CANCELLED_BY_CUSTOMER] customer=Anna, warehouse=Mid24h (coffee left on Mid24h: 5)
+Order #12 [DELIVERED] warehouse=Mid24h, items=1 IDs (400 RUB), picker=Pavel, courier=Nikita, ETA=22:05:15 (in 315s)
