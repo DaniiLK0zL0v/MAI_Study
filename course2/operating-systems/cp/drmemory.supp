@@ -1,0 +1,16 @@
+# Подавление ложных срабатываний Dr. Memory в стартовом коде и printf mingw-w64 (не код программы):
+# ___chkstk_ms читает память ниже вершины стека, чтобы заранее выделить страницы под большой кадр.
+UNADDRESSABLE ACCESS
+name=startup stack probe (false positive)
+*!___chkstk_ms
+*!_pei386_runtime_relocator
+
+UNADDRESSABLE ACCESS
+name=stack probe in mingw printf %d (false positive)
+*!___chkstk_ms
+*!__pformat_int
+
+UNADDRESSABLE ACCESS
+name=stack probe in mingw printf %x (false positive)
+*!___chkstk_ms
+*!__pformat_xint

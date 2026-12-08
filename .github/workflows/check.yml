@@ -53,7 +53,7 @@ jobs:
 
           status=0
           checked=0
-          for mk in $(find course* -path '*/lab*/Makefile' | sort); do
+          for mk in $(find course* \( -path '*/lab*/Makefile' -o -path '*/cp/Makefile' \) | sort); do
             lab=$(dirname "$mk")
             # лаба для Windows - ее проверяет задача windows
             if grep -q '^# platform: windows' "$mk"; then
@@ -116,7 +116,7 @@ jobs:
 
           status=0
           checked=0
-          for mk in $(find course* -path '*/lab*/Makefile' | sort); do
+          for mk in $(find course* \( -path '*/lab*/Makefile' -o -path '*/cp/Makefile' \) | sort); do
             lab=$(dirname "$mk")
             grep -q '^# platform: windows' "$mk" || continue
             if [ $all -eq 0 ] && ! printf '%s\n' "$changed" | grep -q "^$lab/"; then
