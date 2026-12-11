@@ -1,19 +1,14 @@
-=== Resort hotels via Director ===
-Sea Breeze (Sochi, 2*, 30 rooms, 5000 RUB/night, pool=false, spa=false, conf=false)
-Palm Bay (Sochi, 4*, 80 rooms, 9000 RUB/night, pool=true, spa=false, conf=false)
+=== Economy hotel (defaults) ===
+Sea Breeze (Sochi, 2*, 30 rooms, 3500 RUB/night, pool=false, spa=false, conf=false)
+
+=== Luxury resort hotel ===
 Grand Riviera (Sochi, 5*, 150 rooms, 16500 RUB/night, pool=true, spa=true, conf=false)
-First line resort: true
 Grand Riviera is luxury: true
 5 nights at Grand Riviera: 82500 RUB
 Max guests (2 per room): 300
 
-=== Business hotels via Director ===
+=== Business hotel ===
 Metro Plaza (Moscow, 4*, 80 rooms, 8300 RUB/night, pool=false, spa=false, conf=true)
-Sky Tower (Moscow, 5*, 150 rooms, 15800 RUB/night, pool=true, spa=true, conf=true)
-Business event capacity: 160 seats
-Director Ivanov: completed 5 projects
-Built by resort builder: 3
-Built by business builder: 2
 
-=== Custom build without Director ===
+=== Custom hotel ===
 Mountain Chalet (Sochi, 4*, 25 rooms, 11500 RUB/night, pool=false, spa=true, conf=false)

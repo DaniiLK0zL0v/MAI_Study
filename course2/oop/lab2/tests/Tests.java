@@ -1,18 +1,18 @@
 import java.util.Objects;
 
 /**
- * Автоматические проверки классов лабораторной работы 2 (паттерн Строитель — Отель).
+ * Автоматические проверки для лабораторной работы № 2 (Hotel и вложенный Hotel.Builder).
+ * Без внешних библиотек (JUnit не используется).
  */
 public class Tests {
 
-    private static int passed = 0; // число успешных проверок
-    private static int failed = 0; // число проваленных проверок
+    private static int passed = 0;
+    private static int failed = 0;
 
     public static void main(String[] args) {
-        testHotel();
-        testResortHotelBuilder();
-        testBusinessHotelBuilder();
-        testHotelDirector();
+        testHotelDefaultsAndMethods();
+        testBuilderChainingAndPresets();
+        testValidation();
 
         System.out.println();
         if (failed == 0) {
@@ -23,21 +23,25 @@ public class Tests {
         }
     }
 
-    // ===== Класс Hotel =====
-
-    private static void testHotel() {
-        section("Hotel");
-        Hotel h = new Hotel("  Grand Hotel ", " Sochi ", 5, 100, 10000);
+    /**
+     * Проверка значений по умолчанию, обрезки пробелов, сеттеров и собственных методов Hotel.
+     */
+    private static void testHotelDefaultsAndMethods() {
+        section("Hotel defaults and methods");
+        Hotel h = new Hotel.Builder("  Grand Hotel ", " Sochi ").build();
         check("name stripped", h.getName(), "Grand Hotel");
         check("city stripped", h.getCity(), "Sochi");
-        check("stars", h.getStars(), 5);
-        check("rooms", h.getRooms(), 100);
-        check("pricePerNight", h.getPricePerNight(), 10000);
-        check("pool false initially", h.hasPool(), false);
-        check("spa false initially", h.hasSpa(), false);
-        check("conf false initially", h.hasConferenceHall(), false);
-        check("not luxury without pool/spa", h.isLuxury(), false);
+        check("default stars", h.getStars(), 3);
+        check("default rooms", h.getRooms(), 20);
+        check("default price", h.getPricePerNight(), 3000);
+        check("default pool", h.hasPool(), false);
+        check("default spa", h.hasSpa(), false);
+        check("default conf", h.hasConferenceHall(), false);
+        check("default not luxury", h.isLuxury(), false);
 
+        h.setStars(5);
+        h.setRooms(100);
+        h.setPricePerNight(10000);
         h.setHasPool(true);
         h.setHasSpa(true);
         check("luxury when 5* + pool + spa", h.isLuxury(), true);
@@ -50,122 +54,77 @@ public class Tests {
         check("getInfo", h.getInfo(),
                 "Grand Hotel (Sochi, 4*, 100 rooms, 10000 RUB/night, pool=true, spa=true, conf=true)");
         check("toString equals getInfo", h.toString(), h.getInfo());
+    }
 
-        checkThrows("blank name", () -> new Hotel("  ", "Sochi", 3, 10, 1000));
-        checkThrows("null city", () -> new Hotel("A", null, 3, 10, 1000));
-        checkThrows("stars < 1", () -> h.setStars(0));
-        checkThrows("stars > 5", () -> h.setStars(6));
-        checkThrows("rooms <= 0", () -> h.setRooms(0));
-        checkThrows("price <= 0", () -> h.setPricePerNight(0));
+    /**
+     * Проверка цепочки вызовов, геттеров Builder, пресетов и безопасного переиспользования Builder.
+     */
+    private static void testBuilderChainingAndPresets() {
+        section("Hotel.Builder chaining and presets");
+        Hotel.Builder builder = new Hotel.Builder("Riviera", "Sochi")
+                .setStars(5)
+                .setRooms(120)
+                .setPricePerNight(15000)
+                .applyResortOptions();
+
+        check("builder getName", builder.getName(), "Riviera");
+        check("builder getCity", builder.getCity(), "Sochi");
+        check("builder getStars", builder.getStars(), 5);
+        check("builder getRooms", builder.getRooms(), 120);
+        check("builder getPricePerNight", builder.getPricePerNight(), 15000);
+        check("builder hasPool", builder.hasPool(), true);
+        check("builder hasSpa", builder.hasSpa(), true);
+        check("builder hasConferenceHall", builder.hasConferenceHall(), false);
+
+        Hotel resort = builder.build();
+        check("resort isLuxury", resort.isLuxury(), true);
+
+        // Переиспользуем тот же builder после сброса опций — первый объект resort не должен измениться
+        Hotel business = builder
+                .setName("Plaza")
+                .setCity("Moscow")
+                .resetOptions()
+                .setStars(4)
+                .setRooms(80)
+                .setPricePerNight(8300)
+                .applyBusinessOptions()
+                .build();
+
+        check("resort unchanged after builder reuse", resort.getName(), "Riviera");
+        check("resort city unchanged", resort.getCity(), "Sochi");
+        check("business name", business.getName(), "Plaza");
+        check("business city", business.getCity(), "Moscow");
+        check("business conf", business.hasConferenceHall(), true);
+        check("business pool reset", business.hasPool(), false);
+        check("business spa reset", business.hasSpa(), false);
+    }
+
+    /**
+     * Проверка валидации: некорректные аргументы должны бросать IllegalArgumentException.
+     */
+    private static void testValidation() {
+        section("Validation");
+        Hotel h = new Hotel.Builder("Test", "Sochi").build();
+        Hotel.Builder b = new Hotel.Builder("Test", "Sochi");
+
+        checkThrows("builder blank name", () -> new Hotel.Builder("  ", "Sochi"));
+        checkThrows("builder null city", () -> new Hotel.Builder("A", null));
+        checkThrows("builder setName blank", () -> b.setName(" "));
+        checkThrows("builder setCity null", () -> b.setCity(null));
+        checkThrows("builder stars < 1", () -> b.setStars(0));
+        checkThrows("builder stars > 5", () -> b.setStars(6));
+        checkThrows("builder rooms <= 0", () -> b.setRooms(0));
+        checkThrows("builder price <= 0", () -> b.setPricePerNight(0));
+
+        checkThrows("hotel blank name", () -> h.setName(" "));
+        checkThrows("hotel null city", () -> h.setCity(null));
+        checkThrows("hotel stars < 1", () -> h.setStars(0));
+        checkThrows("hotel stars > 5", () -> h.setStars(6));
+        checkThrows("hotel rooms <= 0", () -> h.setRooms(0));
+        checkThrows("hotel price <= 0", () -> h.setPricePerNight(0));
         checkThrows("nights <= 0", () -> h.calculateStayCost(0));
         checkThrows("guests <= 0", () -> h.maxGuests(0));
     }
-
-    // ===== Конкретный строитель ResortHotelBuilder =====
-
-    private static void testResortHotelBuilder() {
-        section("ResortHotelBuilder");
-        ResortHotelBuilder rb = new ResortHotelBuilder("Sochi", 80, 2, 500);
-        check("defaultCity", rb.getDefaultCity(), "Sochi");
-        check("seaDistanceMeters", rb.getSeaDistanceMeters(), 80);
-        check("poolCount", rb.getPoolCount(), 2);
-        check("resortFee", rb.getResortFee(), 500);
-        check("isFirstLine <= 100m", rb.isFirstLine(), true);
-        check("adjustPrice first line", rb.adjustPrice(5000), 6500);
-
-        rb.setSeaDistanceMeters(300);
-        check("isFirstLine > 100m", rb.isFirstLine(), false);
-        check("adjustPrice second line", rb.adjustPrice(5000), 5500);
-
-        rb.reset();
-        rb.setupBase("Sunny", 4, 50, 7000);
-        rb.buildMainFeature();
-        Hotel h = rb.build();
-        check("built city", h.getCity(), "Sochi");
-        check("built price", h.getPricePerNight(), 7500);
-        check("main feature sets pool", h.hasPool(), true);
-        check("spa still false", h.hasSpa(), false);
-        check("builtCount incremented", rb.getBuiltCount(), 1);
-
-        checkThrows("negative sea distance", () -> rb.setSeaDistanceMeters(-1));
-        checkThrows("zero pools", () -> rb.setPoolCount(0));
-        checkThrows("negative fee", () -> rb.setResortFee(-10));
-        checkThrows("non-positive basePrice", () -> rb.adjustPrice(0));
-    }
-
-    // ===== Конкретный строитель BusinessHotelBuilder =====
-
-    private static void testBusinessHotelBuilder() {
-        section("BusinessHotelBuilder");
-        BusinessHotelBuilder bb = new BusinessHotelBuilder("Moscow", 100, 3, true);
-        check("defaultCity", bb.getDefaultCity(), "Moscow");
-        check("conferenceSeats", bb.getConferenceSeats(), 100);
-        check("meetingRooms", bb.getMeetingRooms(), 3);
-        check("airportTransfer", bb.hasAirportTransfer(), true);
-        check("totalEventCapacity", bb.totalEventCapacity(), 130);
-        check("adjustPrice with transfer", bb.adjustPrice(6000), 6800);
-
-        bb.setAirportTransfer(false);
-        check("adjustPrice without transfer", bb.adjustPrice(6000), 6000);
-
-        bb.reset();
-        bb.setupBase("Plaza", 4, 90, 8000);
-        bb.buildMainFeature();
-        Hotel h = bb.build();
-        check("main feature sets conf hall", h.hasConferenceHall(), true);
-        check("pool false on standard business", h.hasPool(), false);
-        check("builtCount", bb.getBuiltCount(), 1);
-
-        checkThrows("zero conf seats", () -> bb.setConferenceSeats(0));
-        checkThrows("negative meeting rooms", () -> bb.setMeetingRooms(-1));
-        checkThrows("null hotel", () -> bb.setHotel(null));
-        checkThrows("negative builtCount", () -> bb.setBuiltCount(-1));
-    }
-
-    // ===== Класс HotelDirector =====
-
-    private static void testHotelDirector() {
-        section("HotelDirector");
-        ResortHotelBuilder rb = new ResortHotelBuilder("Sochi", 50, 2, 500);
-        BusinessHotelBuilder bb = new BusinessHotelBuilder("Moscow", 150, 5, true);
-        HotelDirector director = new HotelDirector(rb, "Petrov");
-
-        check("directorName", director.getDirectorName(), "Petrov");
-        check("initial completed", director.getCompletedProjects(), 0);
-
-        // курортные отели через директора
-        Hotel ecoResort = director.buildEconomyHotel("Eco Sea");
-        check("ecoResort 2*", ecoResort.getStars(), 2);
-        check("ecoResort no pool", ecoResort.hasPool(), false);
-        check("ecoResort price (3500+500+1000)", ecoResort.getPricePerNight(), 5000);
-
-        Hotel stdResort = director.buildStandardHotel("Std Sea");
-        check("stdResort has pool", stdResort.hasPool(), true);
-        check("stdResort no conf", stdResort.hasConferenceHall(), false);
-
-        Hotel luxResort = director.buildLuxuryHotel("Lux Sea");
-        check("luxResort isLuxury", luxResort.isLuxury(), true);
-
-        // смена строителя без ветвлений внутри директора (OCP / DIP)
-        director.setBuilder(bb);
-        Hotel stdBiz = director.buildStandardHotel("Std Biz");
-        check("stdBiz has conf", stdBiz.hasConferenceHall(), true);
-        check("stdBiz no pool", stdBiz.hasPool(), false);
-        check("stdBiz price (7500+800)", stdBiz.getPricePerNight(), 8300);
-
-        Hotel luxBiz = director.buildLuxuryHotel("Lux Biz");
-        check("luxBiz has conf", luxBiz.hasConferenceHall(), true);
-        check("luxBiz isLuxury", luxBiz.isLuxury(), true);
-
-        check("completedProjects = 5", director.getCompletedProjects(), 5);
-        check("getSummary", director.getSummary(), "Director Petrov: completed 5 projects");
-
-        checkThrows("null builder", () -> director.setBuilder(null));
-        checkThrows("blank director name", () -> director.setDirectorName(" "));
-        checkThrows("negative completedProjects", () -> director.setCompletedProjects(-1));
-    }
-
-    // ===== Вспомогательные методы тестирования =====
 
     private static void section(String title) {
         System.out.println("-- " + title + " --");

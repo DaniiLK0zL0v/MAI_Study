@@ -1,8 +1,10 @@
 import java.util.Locale;
 
 /**
- * Продукт (Product) в порождающем паттерне "Строитель" - класс Отель (вариант 11).
- * Именно этот сложный объект пошагово создают строители (HotelBuilder и его подклассы).
+ * Продукт (Product) в порождающем паттерне «Строитель» — класс Отель (вариант 11).
+ *
+ * Экземпляры создаются только через вложенный статический класс {@link Builder},
+ * потому что конструктор {@code Hotel(Builder)} объявлен {@code private}.
  *
  * Собственные атрибуты (8): name, city, stars, rooms, pricePerNight,
  *                           hasPool, hasSpa, hasConferenceHall.
@@ -10,54 +12,69 @@ import java.util.Locale;
  */
 public class Hotel {
 
-    // private - поля закрыты внутри класса, доступ снаружи только через геттеры и сеттеры (инкапсуляция)
+    // private — поля закрыты внутри класса, доступ снаружи только через геттеры и сеттеры (инкапсуляция)
     private String name;               // название отеля, например "Grand Riviera"
     private String city;               // город расположения отеля
     private int stars;                 // категория отеля от 1 до 5 звезд
     private int rooms;                 // общее количество номеров в отеле
     private int pricePerNight;         // стоимость проживания за одну ночь в целых рублях
-    private boolean hasPool;           // есть ли бассейн (true - есть, false - нет)
+    private boolean hasPool;           // есть ли бассейн (true — да, false — нет)
     private boolean hasSpa;            // есть ли СПА-комплекс
     private boolean hasConferenceHall; // есть ли конференц-зал для деловых встреч
 
     /**
-     * Конструктор: создает отель с базовыми параметрами.
-     * Все входные данные проходят через final-сеттеры с проверкой корректности.
-     * Дополнительные удобства (бассейн, СПА, конференц-зал) по умолчанию выключены (false) -
-     * их при необходимости пошагово включают строители.
+     * Приватный конструктор: вызывается только из {@link Builder#build()}.
+     * Все поля в {@code builder} уже прошли проверку валидаторами, поэтому
+     * здесь просто переносим готовые значения в новый объект {@code Hotel}.
      */
-    public Hotel(String name, String city, int stars, int rooms, int pricePerNight) {
-        setName(name);
-        setCity(city);
-        setStars(stars);
-        setRooms(rooms);
-        setPricePerNight(pricePerNight);
-        // булевы поля в Java по умолчанию инициализируются значением false
+    private Hotel(Builder builder) {
+        this.name = builder.name;
+        this.city = builder.city;
+        this.stars = builder.stars;
+        this.rooms = builder.rooms;
+        this.pricePerNight = builder.pricePerNight;
+        this.hasPool = builder.hasPool;
+        this.hasSpa = builder.hasSpa;
+        this.hasConferenceHall = builder.hasConferenceHall;
     }
 
-    /**
-     * Общий вспомогательный метод пакета для проверки строковых параметров:
-     * вынесен в одно место (принцип DRY), чтобы не дублировать проверку на null и пустую строку
-     * в Hotel, HotelBuilder и HotelDirector.
-     */
-    static String checkText(String value, String fieldName) {
-        // null - строки нет совсем; isBlank() - строка пустая или состоит из одних пробелов
+    // --- Единые методы-валидаторы (DRY): используются и в сеттерах Hotel, и в Hotel.Builder ---
+
+    private static String checkText(String value, String fieldName) {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException(fieldName + " must not be blank");
         }
-        // strip() убирает случайные пробелы по краям: " Sochi " -> "Sochi"
         return value.strip();
     }
 
-    // ===== Геттеры и сеттеры (обязательны по условию и не входят в счет собственных методов) =====
-    // Сеттеры, вызываемые из конструктора, объявлены final: подкласс не сможет их переопределить,
-    // что защищает от обращения к еще не созданному объекту (предупреждение компилятора this-escape).
+    private static int checkStars(int stars) {
+        if (stars < 1 || stars > 5) {
+            throw new IllegalArgumentException("Stars must be between 1 and 5");
+        }
+        return stars;
+    }
+
+    private static int checkRooms(int rooms) {
+        if (rooms <= 0) {
+            throw new IllegalArgumentException("Rooms count must be positive");
+        }
+        return rooms;
+    }
+
+    private static int checkPrice(int pricePerNight) {
+        if (pricePerNight <= 0) {
+            throw new IllegalArgumentException("Price per night must be positive");
+        }
+        return pricePerNight;
+    }
+
+    // --- Геттеры и сеттеры для всех 8 полей ---
 
     public String getName() {
         return name;
     }
 
-    public final void setName(String name) {
+    public void setName(String name) {
         this.name = checkText(name, "Hotel name");
     }
 
@@ -65,7 +82,7 @@ public class Hotel {
         return city;
     }
 
-    public final void setCity(String city) {
+    public void setCity(String city) {
         this.city = checkText(city, "City");
     }
 
@@ -73,39 +90,26 @@ public class Hotel {
         return stars;
     }
 
-    public final void setStars(int stars) {
-        // по гостиничному стандарту категория может быть только от 1 до 5 звезд
-        if (stars < 1 || stars > 5) {
-            throw new IllegalArgumentException("Stars must be between 1 and 5");
-        }
-        this.stars = stars;
+    public void setStars(int stars) {
+        this.stars = checkStars(stars);
     }
 
     public int getRooms() {
         return rooms;
     }
 
-    public final void setRooms(int rooms) {
-        // в отеле должен быть хотя бы один номер
-        if (rooms <= 0) {
-            throw new IllegalArgumentException("Rooms count must be positive");
-        }
-        this.rooms = rooms;
+    public void setRooms(int rooms) {
+        this.rooms = checkRooms(rooms);
     }
 
     public int getPricePerNight() {
         return pricePerNight;
     }
 
-    public final void setPricePerNight(int pricePerNight) {
-        // цена за ночь должна быть строго положительной
-        if (pricePerNight <= 0) {
-            throw new IllegalArgumentException("Price per night must be positive");
-        }
-        this.pricePerNight = pricePerNight;
+    public void setPricePerNight(int pricePerNight) {
+        this.pricePerNight = checkPrice(pricePerNight);
     }
 
-    // для логических (boolean) свойств геттеры читаемо называют hasXxx / isXxx
     public boolean hasPool() {
         return hasPool;
     }
@@ -130,13 +134,12 @@ public class Hotel {
         this.hasConferenceHall = hasConferenceHall;
     }
 
-    // ===== Собственные методы класса (не геттеры и не сеттеры) =====
+    // --- Собственные методы класса Hotel (4 штуки, не считая геттеров/сеттеров и toString) ---
 
     /**
-     * Метод 1: рассчитывает полную стоимость проживания за указанное число ночей.
+     * Собственный метод 1: стоимость проживания за указанное количество ночей.
      */
     public int calculateStayCost(int nights) {
-        // число ночей не может быть нулевым или отрицательным
         if (nights <= 0) {
             throw new IllegalArgumentException("Nights must be positive");
         }
@@ -144,7 +147,7 @@ public class Hotel {
     }
 
     /**
-     * Метод 2: считает максимальное число гостей отеля при заданном размещении в одном номере.
+     * Собственный метод 2: максимальная вместимость отеля (число номеров * гостей в номере).
      */
     public int maxGuests(int guestsPerRoom) {
         if (guestsPerRoom <= 0) {
@@ -154,16 +157,15 @@ public class Hotel {
     }
 
     /**
-     * Метод 3: проверяет, относится ли отель к категории люкс.
-     * Люксовым считается пятизвездочный отель, в котором есть и бассейн, и СПА-зона.
+     * Собственный метод 3: относится ли отель к классу люкс (5 звезд, бассейн и СПА).
      */
     public boolean isLuxury() {
         return stars == 5 && hasPool && hasSpa;
     }
 
     /**
-     * Метод 4: формирует наглядную текстовую карточку отеля со всеми характеристиками.
-     * Locale.ROOT гарантирует одинаковое форматирование независимо от языка операционной системы.
+     * Собственный метод 4: строка с полной информацией об отеле.
+     * Используем Locale.ROOT, чтобы форматирование не зависело от языка системы.
      */
     public String getInfo() {
         return String.format(
@@ -173,9 +175,155 @@ public class Hotel {
         );
     }
 
-    // стандартный метод Object.toString() делегирует работу getInfo() для удобного вывода в println
     @Override
     public String toString() {
         return getInfo();
+    }
+
+    /**
+     * Вложенный статический строитель (паттерн Builder, вариант из «Effective Java»).
+     *
+     * Почему {@code static}: чтобы создать {@code new Hotel.Builder(...)} до того,
+     * как существует сам объект {@code Hotel}.
+     * Почему внутри {@code Hotel}: чтобы иметь доступ к {@code private Hotel(Builder)}
+     * и общим {@code private static} проверкам.
+     *
+     * Содержит только 8 полей самого отеля (обязательные {@code name}, {@code city}
+     * и необязательные со значениями по умолчанию).
+     * Собственные методы (4): resetOptions(), applyResortOptions(), applyBusinessOptions(), build().
+     */
+    public static class Builder {
+
+        // Только поля отеля: обязательные задаются в конструкторе, у остальных есть значения по умолчанию
+        private String name;
+        private String city;
+        private int stars = 3;
+        private int rooms = 20;
+        private int pricePerNight = 3000;
+        private boolean hasPool = false;
+        private boolean hasSpa = false;
+        private boolean hasConferenceHall = false;
+
+        /**
+         * Обязательные параметры отеля (название и город) передаются сразу при создании строителя.
+         */
+        public Builder(String name, String city) {
+            this.name = checkText(name, "Hotel name");
+            this.city = checkText(city, "City");
+        }
+
+        // --- Геттеры и fluent-сеттеры (возвращают this для цепочки вызовов) ---
+
+        public String getName() {
+            return name;
+        }
+
+        public Builder setName(String name) {
+            this.name = checkText(name, "Hotel name");
+            return this;
+        }
+
+        public String getCity() {
+            return city;
+        }
+
+        public Builder setCity(String city) {
+            this.city = checkText(city, "City");
+            return this;
+        }
+
+        public int getStars() {
+            return stars;
+        }
+
+        public Builder setStars(int stars) {
+            this.stars = checkStars(stars);
+            return this;
+        }
+
+        public int getRooms() {
+            return rooms;
+        }
+
+        public Builder setRooms(int rooms) {
+            this.rooms = checkRooms(rooms);
+            return this;
+        }
+
+        public int getPricePerNight() {
+            return pricePerNight;
+        }
+
+        public Builder setPricePerNight(int pricePerNight) {
+            this.pricePerNight = checkPrice(pricePerNight);
+            return this;
+        }
+
+        public boolean hasPool() {
+            return hasPool;
+        }
+
+        public Builder setHasPool(boolean hasPool) {
+            this.hasPool = hasPool;
+            return this;
+        }
+
+        public boolean hasSpa() {
+            return hasSpa;
+        }
+
+        public Builder setHasSpa(boolean hasSpa) {
+            this.hasSpa = hasSpa;
+            return this;
+        }
+
+        public boolean hasConferenceHall() {
+            return hasConferenceHall;
+        }
+
+        public Builder setHasConferenceHall(boolean hasConferenceHall) {
+            this.hasConferenceHall = hasConferenceHall;
+            return this;
+        }
+
+        // --- Собственные методы класса Hotel.Builder (4 штуки) ---
+
+        /**
+         * Собственный метод 1: сброс необязательных параметров к значениям по умолчанию.
+         * Удобно, когда один и тот же Builder переиспользуется для сборки другого отеля.
+         */
+        public Builder resetOptions() {
+            this.stars = 3;
+            this.rooms = 20;
+            this.pricePerNight = 3000;
+            this.hasPool = false;
+            this.hasSpa = false;
+            this.hasConferenceHall = false;
+            return this;
+        }
+
+        /**
+         * Собственный метод 2: включить курортный набор удобств (бассейн и СПА).
+         */
+        public Builder applyResortOptions() {
+            this.hasPool = true;
+            this.hasSpa = true;
+            return this;
+        }
+
+        /**
+         * Собственный метод 3: включить деловой набор удобств (конференц-зал).
+         */
+        public Builder applyBusinessOptions() {
+            this.hasConferenceHall = true;
+            return this;
+        }
+
+        /**
+         * Собственный метод 4: финальный шаг сборки — создает новый независимый объект {@link Hotel}.
+         */
+        public Hotel build() {
+            return new Hotel(this);
+        }
     }
 }
