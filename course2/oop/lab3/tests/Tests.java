@@ -3,6 +3,7 @@ import java.lang.reflect.Modifier;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Random;
 
 /**
  * Автоматические проверки домашнего задания по ООП (модель системы доставки заказов).
@@ -144,24 +145,22 @@ public class Tests {
         check("3h * 300 RUB = 900 RUB", picker.getBalance(), 900);
         check("can start new shift", picker.startShift(wh, 1, 50_000L), ShiftStatus.STARTED);
 
-        // курьер с вероятностью неявки 0.4 и штрафом 500 руб.
-        double[] seq = {0.15, 0.39, 0.40};
-        int[] pos = {0};
-        Courier c = new Courier(2, "Petr", 0.4, 500, () -> seq[pos[0]++]);
+        // курьер с вероятностью неявки 0.4 и штрафом 500 руб. (seed 4102: 0.098, 0.126, 0.840)
+        Courier c = new Courier(2, "Petr", 0.4, 500, new Random(4102));
 
-        check("1st roll 0.15 < 0.4 -> no show", c.startShift(wh, 2, 1000L), ShiftStatus.NO_SHOW_FINED);
+        check("1st roll < 0.4 -> no show", c.startShift(wh, 2, 1000L), ShiftStatus.NO_SHOW_FINED);
         check("not on shift after no show", c.isOnShift(), false);
         check("balance -500", c.getBalance(), -500);
-        check("2nd roll 0.39 < 0.4 -> no show", c.startShift(wh, 2, 1000L), ShiftStatus.NO_SHOW_FINED);
+        check("2nd roll < 0.4 -> no show", c.startShift(wh, 2, 1000L), ShiftStatus.NO_SHOW_FINED);
         check("balance -1000", c.getBalance(), -1000);
         check("noShowCount = 2", c.getNoShowCount(), 2);
 
-        check("3rd roll 0.40 >= 0.4 -> started", c.startShift(wh, 4, 1000L), ShiftStatus.STARTED);
+        check("3rd roll >= 0.4 -> started", c.startShift(wh, 4, 1000L), ShiftStatus.STARTED);
         check("finish 4h shift (+1200)", c.finishShift(1000L + 4 * 3600L), ShiftEndStatus.COMPLETED);
         check("net balance = -1000 + 1200 = 200", c.getBalance(), 200);
 
-        checkThrows("prob > 1", () -> new Courier(3, "X", 1.1, 100, () -> 0.5));
-        checkThrows("negative fine", () -> new Courier(3, "X", 0.5, -1, () -> 0.5));
+        checkThrows("prob > 1", () -> new Courier(3, "X", 1.1, 100, new Random(1)));
+        checkThrows("negative fine", () -> new Courier(3, "X", 0.5, -1, new Random(1)));
         checkThrows("hours <= 0", () -> picker.startShift(wh, 0, 100L));
     }
 

@@ -1,4 +1,4 @@
-import java.util.function.DoubleSupplier;
+import java.util.Random;
 
 /**
  * Курьер, доставляющий собранные заказы со склада пользователю и возвращающийся обратно.
@@ -12,20 +12,27 @@ public final class Courier extends Worker {
 
     private final double noShowProbability; // вероятность неявки на смену от 0.0 до 1.0
     private final int noShowFine;           // размер штрафа за неявку в рублях
-    private final DoubleSupplier randomSource; // источник случайного числа [0.0, 1.0)
+    private final Random random;            // генератор случайных чисел [0.0, 1.0)
     private int noShowCount;                // количество зафиксированных неявок
 
     /**
      * Конструктор Задания 1: курьер всегда является на смену без штрафов.
      */
     public Courier(int id, String name) {
-        this(id, name, 0.0, 0, () -> 1.0);
+        this(id, name, 0.0, 0, new Random());
     }
 
     /**
      * Конструктор Задания 2: курьер с вероятностью неявки на склад и штрафом.
      */
-    public Courier(int id, String name, double noShowProbability, int noShowFine, DoubleSupplier randomSource) {
+    public Courier(int id, String name, double noShowProbability, int noShowFine) {
+        this(id, name, noShowProbability, noShowFine, new Random());
+    }
+
+    /**
+     * Конструктор Задания 2 с заданным генератором Random (удобно для воспроизводимых тестов).
+     */
+    public Courier(int id, String name, double noShowProbability, int noShowFine, Random random) {
         super(id, name);
         if (Double.isNaN(noShowProbability) || noShowProbability < 0.0 || noShowProbability > 1.0) {
             throw new IllegalArgumentException("No-show probability must be between 0.0 and 1.0");
@@ -33,12 +40,12 @@ public final class Courier extends Worker {
         if (noShowFine < 0) {
             throw new IllegalArgumentException("No-show fine must not be negative");
         }
-        if (randomSource == null) {
-            throw new IllegalArgumentException("Random source must not be null");
+        if (random == null) {
+            throw new IllegalArgumentException("Random must not be null");
         }
         this.noShowProbability = noShowProbability;
         this.noShowFine = noShowFine;
-        this.randomSource = randomSource;
+        this.random = random;
     }
 
     public double getNoShowProbability() {
@@ -79,7 +86,7 @@ public final class Courier extends Worker {
     @Override
     protected boolean checkAttendanceOnShiftStart() {
         // если выпала неявка, смена не открывается, а курьеру начисляется штраф
-        if (noShowProbability > 0.0 && randomSource.getAsDouble() < noShowProbability) {
+        if (noShowProbability > 0.0 && random.nextDouble() < noShowProbability) {
             noShowCount++;
             applyFine(noShowFine);
             return false;

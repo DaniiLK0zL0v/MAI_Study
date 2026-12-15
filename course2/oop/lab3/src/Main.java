@@ -1,5 +1,6 @@
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Random;
 
 /**
  * Демонстрация работы системы экспресс-доставки заказов (Задание 1 и Задание 2).
@@ -91,10 +92,8 @@ public class Main {
         service.addWarehouse(midNightWarehouse);
         service.addWarehouse(farWarehouse);
 
-        // курьер с вероятностью неявки 0.5 и штрафом 500 руб.: первая попытка (0.2 < 0.5) — неявка!
-        double[] rolls = {0.2, 0.8};
-        int[] idx = {0};
-        Courier riskyCourier = new Courier(301, "Oleg", 0.5, 500, () -> rolls[idx[0]++]);
+        // курьер с вероятностью неявки 0.5 и штрафом 500 руб. (seed 4096: 1-я попытка < 0.5 — неявка, 2-я >= 0.5 — выход)
+        Courier riskyCourier = new Courier(301, "Oleg", 0.5, 500, new Random(4096));
         long dayTime = 14 * 3600L;
         System.out.println("Risky courier 1st shift attempt: "
                 + riskyCourier.startShift(nearDayWarehouse, 4, dayTime)

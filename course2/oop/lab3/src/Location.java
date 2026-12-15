@@ -47,7 +47,7 @@ public final class Location {
         }
         int dx = this.x - other.x;
         int dy = this.y - other.y;
-        return Math.hypot(dx, dy);
+        return Math.sqrt(dx * dx + dy * dy);
     }
 
     @Override
