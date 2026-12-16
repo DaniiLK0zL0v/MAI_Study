@@ -18,9 +18,7 @@ public final class DeliveryService {
      * Добавляет склад в сеть доставки.
      */
     public void addWarehouse(Warehouse warehouse) {
-        if (warehouse == null) {
-            throw new IllegalArgumentException("Warehouse must not be null");
-        }
+        Checks.checkNotNull(warehouse, "Warehouse");
         if (!warehouses.contains(warehouse)) {
             warehouses.add(warehouse);
         }
@@ -34,9 +32,7 @@ public final class DeliveryService {
      * Подбирает открытый склад с минимальным ожидаемым временем доставки и передает ему заказ.
      */
     public OrderStatus placeOrder(Order order, long currentTimeSeconds) {
-        if (order == null) {
-            throw new IllegalArgumentException("Order must not be null");
-        }
+        Checks.checkNotNull(order, "Order");
         if (order.getStatus() != OrderStatus.PENDING) {
             throw new IllegalArgumentException("Order has already been processed");
         }

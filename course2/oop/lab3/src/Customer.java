@@ -26,11 +26,8 @@ public final class Customer {
      * Конструктор Задания 2: пользователь с явным правилом согласования неполного заказа.
      */
     public Customer(int id, String name, Location address, PartialOrderPolicy orderPolicy) {
-        if (id <= 0) {
-            throw new IllegalArgumentException("Customer id must be positive");
-        }
-        this.id = id;
-        this.name = Product.checkText(name, "Customer name");
+        this.id = Checks.checkPositive(id, "Customer id");
+        this.name = Checks.checkText(name, "Customer name");
         setAddress(address);
         setOrderPolicy(orderPolicy);
     }
@@ -48,10 +45,7 @@ public final class Customer {
     }
 
     public void setAddress(Location address) {
-        if (address == null) {
-            throw new IllegalArgumentException("Customer address must not be null");
-        }
-        this.address = address;
+        this.address = Checks.checkNotNull(address, "Customer address");
     }
 
     public PartialOrderPolicy getOrderPolicy() {
@@ -59,10 +53,7 @@ public final class Customer {
     }
 
     public void setOrderPolicy(PartialOrderPolicy orderPolicy) {
-        if (orderPolicy == null) {
-            throw new IllegalArgumentException("Partial order policy must not be null");
-        }
-        this.orderPolicy = orderPolicy;
+        this.orderPolicy = Checks.checkNotNull(orderPolicy, "Partial order policy");
     }
 
     /**

@@ -42,9 +42,7 @@ public final class Location {
      * Вычисляет евклидово расстояние до другой точки на плоскости.
      */
     public double distanceTo(Location other) {
-        if (other == null) {
-            throw new IllegalArgumentException("Target location must not be null");
-        }
+        Checks.checkNotNull(other, "Target location");
         int dx = this.x - other.x;
         int dy = this.y - other.y;
         return Math.sqrt(dx * dx + dy * dy);

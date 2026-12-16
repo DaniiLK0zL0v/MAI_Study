@@ -13,9 +13,7 @@ public final class Storekeeper extends Worker {
      * Считает время сборки заказа по количеству различных ID товаров в нем.
      */
     public static long assemblyDurationSeconds(int distinctProductIds) {
-        if (distinctProductIds <= 0) {
-            throw new IllegalArgumentException("Distinct product IDs count must be positive");
-        }
+        Checks.checkPositive(distinctProductIds, "Distinct product IDs count");
         return (long) distinctProductIds * SECONDS_PER_PRODUCT_ID;
     }
 

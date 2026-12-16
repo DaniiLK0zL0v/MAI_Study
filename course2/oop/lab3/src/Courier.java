@@ -37,15 +37,9 @@ public final class Courier extends Worker {
         if (Double.isNaN(noShowProbability) || noShowProbability < 0.0 || noShowProbability > 1.0) {
             throw new IllegalArgumentException("No-show probability must be between 0.0 and 1.0");
         }
-        if (noShowFine < 0) {
-            throw new IllegalArgumentException("No-show fine must not be negative");
-        }
-        if (random == null) {
-            throw new IllegalArgumentException("Random must not be null");
-        }
         this.noShowProbability = noShowProbability;
-        this.noShowFine = noShowFine;
-        this.random = random;
+        this.noShowFine = Checks.checkNotNegative(noShowFine, "No-show fine");
+        this.random = Checks.checkNotNull(random, "Random");
     }
 
     public double getNoShowProbability() {

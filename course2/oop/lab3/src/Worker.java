@@ -19,11 +19,8 @@ public abstract class Worker {
     private int completedOrders;           // количество выполненных заказов
 
     protected Worker(int id, String name) {
-        if (id <= 0) {
-            throw new IllegalArgumentException("Worker id must be positive");
-        }
-        this.id = id;
-        this.name = Product.checkText(name, "Worker name");
+        this.id = Checks.checkPositive(id, "Worker id");
+        this.name = Checks.checkText(name, "Worker name");
     }
 
     // ===== Геттеры состояния работника =====
@@ -88,10 +85,7 @@ public abstract class Worker {
 
     // начисляет штраф работнику (используется подклассом при неявке на смену)
     protected final void applyFine(int fineAmount) {
-        if (fineAmount < 0) {
-            throw new IllegalArgumentException("Fine amount must not be negative");
-        }
-        this.balance -= fineAmount;
+        this.balance -= Checks.checkNotNegative(fineAmount, "Fine amount");
     }
 
     // ===== Управление сменами и занятостью =====
@@ -100,15 +94,9 @@ public abstract class Worker {
      * Работник приходит на склад и сам назначает длительность смены в часах.
      */
     public ShiftStatus startShift(Warehouse warehouse, int hours, long currentTimeSeconds) {
-        if (warehouse == null) {
-            throw new IllegalArgumentException("Warehouse must not be null");
-        }
-        if (hours <= 0) {
-            throw new IllegalArgumentException("Shift hours must be positive");
-        }
-        if (currentTimeSeconds < 0) {
-            throw new IllegalArgumentException("Time must not be negative");
-        }
+        Checks.checkNotNull(warehouse, "Warehouse");
+        Checks.checkPositive(hours, "Shift hours");
+        Checks.checkNotNegative(currentTimeSeconds, "Time");
         if (currentWarehouse != null) {
             return ShiftStatus.ALREADY_ON_SHIFT;
         }
@@ -132,9 +120,7 @@ public abstract class Worker {
      * После завершения работник может взять новую смену.
      */
     public ShiftEndStatus finishShift(long currentTimeSeconds) {
-        if (currentTimeSeconds < 0) {
-            throw new IllegalArgumentException("Time must not be negative");
-        }
+        Checks.checkNotNegative(currentTimeSeconds, "Time");
         if (currentWarehouse == null) {
             return ShiftEndStatus.NO_ACTIVE_SHIFT;
         }

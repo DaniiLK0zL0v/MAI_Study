@@ -1,5 +1,6 @@
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -85,15 +86,12 @@ public final class Warehouse {
      * Создает круглосуточный склад (используется в Задании 1 и для 24/7 складов Задания 2).
      */
     public Warehouse(String name, Location location) {
-        this.name = Product.checkText(name, "Warehouse name");
-        if (location == null) {
-            throw new IllegalArgumentException("Warehouse location must not be null");
-        }
-        this.location = location;
+        this.name = Checks.checkText(name, "Warehouse name");
+        this.location = Checks.checkNotNull(location, "Warehouse location");
         this.alwaysOpen = true;
         this.openHour = 0;
         this.closeHour = 24;
-        this.stock = new LinkedHashMap<>();
+        this.stock = new HashMap<>();
         this.storekeepers = new ArrayList<>();
         this.couriers = new ArrayList<>();
     }
@@ -102,10 +100,8 @@ public final class Warehouse {
      * Создает склад с ограниченными часами работы (Задание 2).
      */
     public Warehouse(String name, Location location, int openHour, int closeHour) {
-        this.name = Product.checkText(name, "Warehouse name");
-        if (location == null) {
-            throw new IllegalArgumentException("Warehouse location must not be null");
-        }
+        this.name = Checks.checkText(name, "Warehouse name");
+        this.location = Checks.checkNotNull(location, "Warehouse location");
         if (openHour < 0 || openHour > 23) {
             throw new IllegalArgumentException("Open hour must be between 0 and 23");
         }
@@ -115,11 +111,10 @@ public final class Warehouse {
         if (openHour == closeHour) {
             throw new IllegalArgumentException("Open and close hours must differ");
         }
-        this.location = location;
         this.alwaysOpen = false;
         this.openHour = openHour;
         this.closeHour = closeHour;
-        this.stock = new LinkedHashMap<>();
+        this.stock = new HashMap<>();
         this.storekeepers = new ArrayList<>();
         this.couriers = new ArrayList<>();
     }
@@ -148,13 +143,11 @@ public final class Warehouse {
      * Проверяет, открыт ли склад в указанный момент времени (в секундах).
      */
     public boolean isOpenAt(long timeSeconds) {
-        if (timeSeconds < 0) {
-            throw new IllegalArgumentException("Time must not be negative");
-        }
+        Checks.checkNotNegative(timeSeconds, "Time");
         if (alwaysOpen) {
             return true;
         }
-        long secOfDay = Math.floorMod(timeSeconds, 86_400L);
+        long secOfDay = timeSeconds % 86_400L;
         long openSec = openHour * 3600L;
         long closeSec = closeHour * 3600L;
         if (openSec < closeSec) {
@@ -168,9 +161,7 @@ public final class Warehouse {
      * Заказывает товар у поставщика и пополняет сток фактически привезенным количеством.
      */
     public int requestSupply(Supplier supplier, Product product, int quantity) {
-        if (supplier == null) {
-            throw new IllegalArgumentException("Supplier must not be null");
-        }
+        Checks.checkNotNull(supplier, "Supplier");
         int delivered = supplier.supply(product, quantity);
         if (delivered > 0) {
             int current = stock.getOrDefault(product, 0);
@@ -183,25 +174,8 @@ public final class Warehouse {
      * Возвращает текущий остаток конкретного товара на складе.
      */
     public int getStockQuantity(Product product) {
-        if (product == null) {
-            throw new IllegalArgumentException("Product must not be null");
-        }
+        Checks.checkNotNull(product, "Product");
         return stock.getOrDefault(product, 0);
-    }
-
-    /**
-     * Возвращает неизменяемую копию всех остатков склада.
-     */
-    public Map<Product, Integer> getStockSnapshot() {
-        return Collections.unmodifiableMap(new LinkedHashMap<>(stock));
-    }
-
-    public List<Storekeeper> getActiveStorekeepers() {
-        return Collections.unmodifiableList(new ArrayList<>(storekeepers));
-    }
-
-    public List<Courier> getActiveCouriers() {
-        return Collections.unmodifiableList(new ArrayList<>(couriers));
     }
 
     // методы регистрации работников текущей смены (вызываются из Worker)
@@ -227,12 +201,8 @@ public final class Warehouse {
 
     // рассчитывает план сборки и доставки без списания стоков (используется и складом, и диспетчером)
     DeliveryPlan estimateOrder(Order order, long currentTimeSeconds) {
-        if (order == null) {
-            throw new IllegalArgumentException("Order must not be null");
-        }
-        if (currentTimeSeconds < 0) {
-            throw new IllegalArgumentException("Time must not be negative");
-        }
+        Checks.checkNotNull(order, "Order");
+        Checks.checkNotNegative(currentTimeSeconds, "Time");
         if (!isOpenAt(currentTimeSeconds)) {
             return DeliveryPlan.failed(OrderStatus.WAREHOUSE_CLOSED);
         }
@@ -307,9 +277,7 @@ public final class Warehouse {
      * обновляет стоки и назначает сборщика и курьера.
      */
     public OrderStatus processOrder(Order order, long currentTimeSeconds) {
-        if (order == null) {
-            throw new IllegalArgumentException("Order must not be null");
-        }
+        Checks.checkNotNull(order, "Order");
         if (order.getStatus() != OrderStatus.PENDING) {
             throw new IllegalArgumentException("Order has already been processed");
         }

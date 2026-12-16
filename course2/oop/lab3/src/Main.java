@@ -50,7 +50,7 @@ public class Main {
         Order order1 = customer.createOrder(1, cart, morning);
         warehouse.processOrder(order1, morning);
         System.out.println(order1);
-        System.out.println("Courier busy until (with return): " + Product.formatClock(courier.getBusyUntilSeconds()));
+        System.out.println("Courier busy until (with return): " + Checks.formatClock(courier.getBusyUntilSeconds()));
 
         // второй заказ через 1 минуту ждет, пока курьер вернется на склад в 09:08:30
         Map<Product, Integer> secondCart = new LinkedHashMap<>();

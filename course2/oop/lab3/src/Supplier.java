@@ -1,5 +1,4 @@
-import java.util.Collections;
-import java.util.LinkedHashMap;
+import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -11,8 +10,8 @@ public final class Supplier {
     private final Map<Product, Integer> stock;      // текущие остатки товаров у поставщика
 
     public Supplier(String name) {
-        this.name = Product.checkText(name, "Supplier name");
-        this.stock = new LinkedHashMap<>();
+        this.name = Checks.checkText(name, "Supplier name");
+        this.stock = new HashMap<>();
     }
 
     public String getName() {
@@ -23,12 +22,8 @@ public final class Supplier {
      * Добавляет партию товара на склад самого поставщика.
      */
     public void addStock(Product product, int quantity) {
-        if (product == null) {
-            throw new IllegalArgumentException("Product must not be null");
-        }
-        if (quantity <= 0) {
-            throw new IllegalArgumentException("Supply quantity must be positive");
-        }
+        Checks.checkNotNull(product, "Product");
+        Checks.checkPositive(quantity, "Supply quantity");
         int current = stock.getOrDefault(product, 0);
         stock.put(product, current + quantity);
     }
@@ -37,9 +32,7 @@ public final class Supplier {
      * Возвращает доступное количество товара у поставщика.
      */
     public int getAvailable(Product product) {
-        if (product == null) {
-            throw new IllegalArgumentException("Product must not be null");
-        }
+        Checks.checkNotNull(product, "Product");
         return stock.getOrDefault(product, 0);
     }
 
@@ -47,12 +40,8 @@ public final class Supplier {
      * Отгружает товар складу: отдает запрошенное количество, а если не хватает — сколько есть.
      */
     public int supply(Product product, int requestedQuantity) {
-        if (product == null) {
-            throw new IllegalArgumentException("Product must not be null");
-        }
-        if (requestedQuantity <= 0) {
-            throw new IllegalArgumentException("Requested quantity must be positive");
-        }
+        Checks.checkNotNull(product, "Product");
+        Checks.checkPositive(requestedQuantity, "Requested quantity");
         int available = stock.getOrDefault(product, 0);
         int shipped = Math.min(available, requestedQuantity);
         if (shipped > 0) {
@@ -64,12 +53,5 @@ public final class Supplier {
             }
         }
         return shipped;
-    }
-
-    /**
-     * Возвращает защитную копию остатков поставщика.
-     */
-    public Map<Product, Integer> getStockSnapshot() {
-        return Collections.unmodifiableMap(new LinkedHashMap<>(stock));
     }
 }

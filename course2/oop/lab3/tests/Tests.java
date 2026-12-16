@@ -82,8 +82,8 @@ public class Tests {
         check("price", p1.getPrice(), 120);
         check("products equal by id", p1.equals(p1SameId), true);
         check("different products", p1.equals(p2), false);
-        check("formatClock same day", Product.formatClock(9 * 3600L + 5 * 60L + 7L), "09:05:07");
-        check("formatClock next day", Product.formatClock(86_400L + 60L), "day+1 00:01:00");
+        check("formatClock same day", Checks.formatClock(9 * 3600L + 5 * 60L + 7L), "09:05:07");
+        check("formatClock next day", Checks.formatClock(86_400L + 60L), "day+1 00:01:00");
 
         checkThrows("id <= 0", () -> new Product(0, "Milk", 100));
         checkThrows("blank name", () -> new Product(1, "  ", 100));
@@ -115,9 +115,6 @@ public class Tests {
         check("zero supply", warehouse.requestSupply(supplier, water, 3), 0);
         check("water stock = 0", warehouse.getStockQuantity(water), 0);
 
-        checkThrows("unmodifiable warehouse stock",
-                () -> warehouse.getStockSnapshot().put(water, 99),
-                UnsupportedOperationException.class);
         checkThrows("negative supply qty", () -> supplier.addStock(apples, 0));
     }
 

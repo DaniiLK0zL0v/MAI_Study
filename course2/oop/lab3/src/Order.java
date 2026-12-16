@@ -25,36 +25,24 @@ public final class Order {
     private long courierReturnSeconds;                   // момент возврата курьера на склад
 
     public Order(int id, Customer customer, Map<Product, Integer> items, long createdAtSeconds) {
-        if (id <= 0) {
-            throw new IllegalArgumentException("Order id must be positive");
-        }
-        if (customer == null) {
-            throw new IllegalArgumentException("Customer must not be null");
-        }
+        this.id = Checks.checkPositive(id, "Order id");
+        this.customer = Checks.checkNotNull(customer, "Customer");
         if (items == null || items.isEmpty()) {
             throw new IllegalArgumentException("Order items must not be empty");
         }
-        if (createdAtSeconds < 0) {
-            throw new IllegalArgumentException("Order creation time must not be negative");
-        }
+        this.createdAtSeconds = Checks.checkNotNegative(createdAtSeconds, "Order creation time");
         Map<Product, Integer> copy = new LinkedHashMap<>();
         for (Map.Entry<Product, Integer> entry : items.entrySet()) {
-            Product product = entry.getKey();
+            Product product = Checks.checkNotNull(entry.getKey(), "Order product");
             Integer qty = entry.getValue();
-            if (product == null) {
-                throw new IllegalArgumentException("Order product must not be null");
-            }
             if (qty == null || qty <= 0) {
                 throw new IllegalArgumentException("Product quantity must be positive");
             }
             copy.put(product, qty);
         }
-        this.id = id;
-        this.customer = customer;
         this.requestedItems = Collections.unmodifiableMap(copy);
         this.fulfilledItems = Collections.emptyMap();
         this.status = OrderStatus.PENDING;
-        this.createdAtSeconds = createdAtSeconds;
     }
 
     public int getId() {
@@ -178,7 +166,7 @@ public final class Order {
                 calculateTotalPrice(),
                 storekeeper.getName(),
                 courier.getName(),
-                Product.formatClock(expectedDeliverySeconds),
+                Checks.formatClock(expectedDeliverySeconds),
                 expectedDeliverySeconds - createdAtSeconds
         );
     }
