@@ -119,7 +119,7 @@ static int find_client_by_id(const client_info *clients, int client_id) {
     return -1;
 }
 
-/* Удалить клиента из его текущей игры; если комната опустела — закрыть комнату */
+/* Удалить клиента из его текущей игры; если комната опустела - закрыть комнату */
 static void remove_client_from_game(client_info *client, game_info *games) {
     int gi = client->game_index;
     if (gi < 0 || gi >= MAX_GAMES || !games[gi].active) {
