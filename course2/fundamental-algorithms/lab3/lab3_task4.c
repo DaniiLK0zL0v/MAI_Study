@@ -20,26 +20,20 @@
  *     office          адрес отделения
  *     demo            демонстрация функций String
  *     help, exit
- * Подсказки ("Enter city:") печатаются, только если ввод идет с клавиатуры; при вводе из файла
- * печатаются только ответы на команды.
+ * Подсказки ("City:", "> ") печатаются при каждом вводе.
  *
  * Время в формате "dd:MM:yyyy hh:mm:ss". Поле "время вручения" понимается как срок вручения:
  * по одному времени нельзя различить "доставлено" и "срок истек", поэтому факт вручения
  * отмечает команда deliver.
  */
-#define _POSIX_C_SOURCE 200809L   /* для isatty и fileno на Linux (в C99 их нет) */
 #include <stdio.h>
 #include <stdlib.h>   /* malloc, realloc, free, qsort, strtod */
 #include <string.h>   /* memcpy, strcmp */
 #include <limits.h>   /* INT_MAX, LLONG_MAX */
 #include <stdint.h>   /* SIZE_MAX */
 #include <ctype.h>    /* isspace */
+#include <math.h>     /* isfinite */
 #include <time.h>     /* time, localtime - системное время для команды expired */
-#ifdef _WIN32
-#include <io.h>       /* _isatty, _fileno */
-#else
-#include <unistd.h>   /* isatty, fileno */
-#endif
 
 #define ID_LENGTH 14       /* почтовый идентификатор - 14 цифр */
 #define INDEX_LENGTH 6     /* индекс - 6 цифр */
@@ -366,9 +360,8 @@ status_code parse_weight(const char *str, double *weight) {
         return INVALID_VALUE;
     }
     double value = strtod(str, NULL);
-    /* очень длинное число может не поместиться в double - strtod вернет бесконечность;
-       бесконечность больше любого конечного числа */
-    if (value > 1e300) {
+    /* очень длинное число может не поместиться в double - strtod вернет бесконечность */
+    if (!isfinite(value)) {
         return OVERFLOW_ERROR;
     }
     *weight = value;
@@ -487,7 +480,7 @@ status_code post_find(const Post *post, const String *id, size_t *position) {
  * (остальные сдвигаются), поэтому порядок верен в любой момент.
  * Строки *mail переходят в массив (после успеха вызывающий их не освобождает).
  */
-status_code post_add(Post *post, Mail *mail) {
+status_code post_add(Post *post, const Mail *mail) {
     if (post == NULL || mail == NULL) {
         return INVALID_ARGS;
     }
@@ -638,33 +631,6 @@ status_code read_line(FILE *in, char **line) {
     return OK;
 }
 
-/* Пропустить метку BOM (байты EF BB BF) в самом начале ввода - ее пишет Блокнот в файлы UTF-8.
-   Если первый байт не EF, возвращаем его обратно во ввод */
-status_code skip_bom(FILE *in) {
-    if (in == NULL) {
-        return INVALID_ARGS;
-    }
-    int c = fgetc(in);
-    if (c != 0xEF) {
-        if (c != EOF) {
-            ungetc(c, in);
-        }
-        return OK;
-    }
-    /* EF есть - дальше должны быть BB BF. Обычная буква с EF не начинается (в UTF-8 это
-       начало трехбайтового символа), поэтому неполную метку просто пропускаем */
-    c = fgetc(in);
-    if (c == 0xBB) {
-        c = fgetc(in);
-        if (c != 0xBF && c != EOF) {
-            ungetc(c, in);
-        }
-    } else if (c != EOF) {
-        ungetc(c, in);
-    }
-    return OK;
-}
-
 /* Убрать пробелы (и '\r' от файлов Windows) в начале и в конце строки - на месте */
 status_code trim(char *str) {
     if (str == NULL) {
@@ -690,12 +656,6 @@ status_code trim(char *str) {
     return OK;
 }
 
-/* Состояние диалога: откуда читать и печатать ли подсказки */
-typedef struct {
-    FILE *in;
-    int interactive;   /* 1 - ввод с клавиатуры: печатаем подсказки */
-} dialog;
-
 /* Виды полей - чтобы одна функция ask_field проверяла любое поле */
 typedef enum {
     FIELD_NONEMPTY,    /* непустая строка */
@@ -708,22 +668,23 @@ typedef enum {
 } field_kind;
 
 /*
- * Спросить поле: подсказка (если ввод с клавиатуры), чтение строки, проверка по виду поля.
+ * Спросить поле: подсказка, чтение строки, проверка по виду поля.
  * Неправильное значение - сообщение об ошибке и повторный вопрос. Строка - в *text,
  * число - в *number или *real (для своих видов полей).
  */
-status_code ask_field(const dialog *d, const char *prompt, const field_kind kind,
+status_code ask_field(FILE *in, const char *prompt, const field_kind kind,
                       String *text, int *number, double *real) {
-    if (d == NULL || prompt == NULL || text == NULL) {
+    if (in == NULL || prompt == NULL || text == NULL) {
+        return INVALID_ARGS;
+    }
+    if ((kind == FIELD_NATURAL && number == NULL) || (kind == FIELD_WEIGHT && real == NULL)) {
         return INVALID_ARGS;
     }
     while (1) {
-        if (d->interactive) {
-            printf("%s: ", prompt);
-            fflush(stdout);
-        }
+        printf("%s: ", prompt);
+        fflush(stdout);
         char *line = NULL;
-        status_code sc = read_line(d->in, &line);
+        status_code sc = read_line(in, &line);
         if (sc != OK) {
             return sc;   /* END_OF_INPUT или ALLOC_ERROR */
         }
@@ -760,6 +721,9 @@ status_code ask_field(const dialog *d, const char *prompt, const field_kind kind
                 check = parse_datetime(line, &key);
                 problem = "must be a real date and time dd:MM:yyyy hh:mm:ss";
                 break;
+            default:
+                free(line);
+                return INVALID_ARGS;
         }
         if (check != OK) {
             fprintf(stderr, "Error: %s %s, try again\n", prompt, problem);
@@ -773,55 +737,55 @@ status_code ask_field(const dialog *d, const char *prompt, const field_kind kind
 }
 
 /* Спросить все поля адреса */
-status_code ask_address(const dialog *d, Address *address) {
-    if (d == NULL || address == NULL) {
+status_code ask_address(FILE *in, Address *address) {
+    if (in == NULL || address == NULL) {
         return INVALID_ARGS;
     }
-    status_code sc = ask_field(d, "City", FIELD_NONEMPTY, &address->city, NULL, NULL);
+    status_code sc = ask_field(in, "City", FIELD_NONEMPTY, &address->city, NULL, NULL);
     String tmp = {NULL, 0};
     if (sc == OK) {
-        sc = ask_field(d, "Street", FIELD_NONEMPTY, &address->street, NULL, NULL);
+        sc = ask_field(in, "Street", FIELD_NONEMPTY, &address->street, NULL, NULL);
     }
     if (sc == OK) {
         /* число хранится в int, строку от ask_field сразу освобождаем */
-        sc = ask_field(d, "House", FIELD_NATURAL, &tmp, &address->house, NULL);
+        sc = ask_field(in, "House", FIELD_NATURAL, &tmp, &address->house, NULL);
         string_clear(&tmp);
     }
     if (sc == OK) {
-        sc = ask_field(d, "Building", FIELD_ANY, &address->building, NULL, NULL);
+        sc = ask_field(in, "Building", FIELD_ANY, &address->building, NULL, NULL);
     }
     if (sc == OK) {
-        sc = ask_field(d, "Apartment", FIELD_NATURAL, &tmp, &address->apartment, NULL);
+        sc = ask_field(in, "Apartment", FIELD_NATURAL, &tmp, &address->apartment, NULL);
         string_clear(&tmp);
     }
     if (sc == OK) {
-        sc = ask_field(d, "Index", FIELD_INDEX, &address->index, NULL, NULL);
+        sc = ask_field(in, "Index", FIELD_INDEX, &address->index, NULL, NULL);
     }
     return sc;
 }
 
 /* Спросить все поля отправления. Срок вручения не раньше времени создания */
-status_code ask_mail(const dialog *d, Mail *mail) {
-    if (d == NULL || mail == NULL) {
+status_code ask_mail(FILE *in, Mail *mail) {
+    if (in == NULL || mail == NULL) {
         return INVALID_ARGS;
     }
-    status_code sc = ask_address(d, &mail->to);
+    status_code sc = ask_address(in, &mail->to);
     String tmp = {NULL, 0};
     if (sc == OK) {
-        sc = ask_field(d, "Weight", FIELD_WEIGHT, &tmp, NULL, &mail->weight);
+        sc = ask_field(in, "Weight", FIELD_WEIGHT, &tmp, NULL, &mail->weight);
         string_clear(&tmp);
     }
     if (sc == OK) {
-        sc = ask_field(d, "Id", FIELD_ID, &mail->id, NULL, NULL);
+        sc = ask_field(in, "Id", FIELD_ID, &mail->id, NULL, NULL);
     }
     if (sc == OK) {
-        sc = ask_field(d, "Created", FIELD_DATETIME, &mail->created, NULL, NULL);
+        sc = ask_field(in, "Created", FIELD_DATETIME, &mail->created, NULL, NULL);
     }
     if (sc == OK) {
         parse_datetime(mail->created.data, &mail->created_key);   /* строка уже проверена */
     }
     while (sc == OK) {
-        sc = ask_field(d, "Delivery", FIELD_DATETIME, &mail->delivery, NULL, NULL);
+        sc = ask_field(in, "Delivery", FIELD_DATETIME, &mail->delivery, NULL, NULL);
         if (sc != OK) {
             break;
         }
@@ -973,8 +937,8 @@ status_code split_command(char *line, char **command, char **argument) {
  * Возвращает ALLOC_ERROR / END_OF_INPUT (в середине add) - тогда диалог заканчивается;
  * ошибки пользователя (нет такого id и т.п.) печатаются здесь и диалог продолжается.
  */
-status_code run_command(const dialog *d, Post *post, char *line, int *finish) {
-    if (d == NULL || post == NULL || line == NULL || finish == NULL) {
+status_code run_command(FILE *in, Post *post, char *line, int *finish) {
+    if (in == NULL || post == NULL || line == NULL || finish == NULL) {
         return INVALID_ARGS;
     }
     char *command = NULL;
@@ -1024,7 +988,7 @@ status_code run_command(const dialog *d, Post *post, char *line, int *finish) {
     if (strcmp(command, "add") == 0) {
         Mail mail;
         mail_init(&mail);
-        status_code sc = ask_mail(d, &mail);
+        status_code sc = ask_mail(in, &mail);
         if (sc == OK) {
             sc = post_add(post, &mail);
             if (sc == OK) {
@@ -1103,18 +1067,11 @@ status_code run_command(const dialog *d, Post *post, char *line, int *finish) {
 }
 
 int main(int argc, char *argv[]) {
-    (void)argv;
+    (void)argv;   /* заглушка для -Wunused-parameter: в C99 нельзя написать main(int argc) без argv */
     if (argc != 1) {
         fprintf(stderr, "Usage: lab3_task4   (commands are read from the input, type help)\n");
         return 1;
     }
-    dialog d;
-    d.in = stdin;
-#ifdef _WIN32
-    d.interactive = _isatty(_fileno(stdin));
-#else
-    d.interactive = isatty(fileno(stdin));
-#endif
 
     Post post = {NULL, NULL, 0, 0};
     /* 1) адрес отделения */
@@ -1124,11 +1081,8 @@ int main(int argc, char *argv[]) {
         return 1;
     }
     address_init(post.office);   /* все поля пустые */
-    if (d.interactive) {
-        printf("Post office address\n");
-    }
-    skip_bom(d.in);
-    status_code sc = ask_address(&d, post.office);
+    printf("Post office address\n");
+    status_code sc = ask_address(stdin, post.office);
     if (sc != OK) {
         if (sc == END_OF_INPUT) {
             fprintf(stderr, "Error: the input ended before the post office address was entered\n");
@@ -1140,25 +1094,21 @@ int main(int argc, char *argv[]) {
         post_destroy(&post);
         return 1;
     }
-    if (d.interactive) {
-        print_help(stdout);
-    }
+    print_help(stdout);
 
     /* 2) команды, пока не exit или конец ввода */
     int result = 0;
     int finish = 0;
     while (!finish) {
-        if (d.interactive) {
-            printf("> ");
-            fflush(stdout);
-        }
+        printf("> ");
+        fflush(stdout);
         char *line = NULL;
-        sc = read_line(d.in, &line);
+        sc = read_line(stdin, &line);
         if (sc == END_OF_INPUT) {
             break;
         }
         if (sc == OK) {
-            sc = run_command(&d, &post, line, &finish);
+            sc = run_command(stdin, &post, line, &finish);
             free(line);
         }
         if (sc == END_OF_INPUT) {

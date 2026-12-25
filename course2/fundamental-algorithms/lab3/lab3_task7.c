@@ -20,8 +20,6 @@
  *                                           (add, edit, delete) сделано с начала или с прошлой отмены
  *     help, exit
  */
-#define _POSIX_C_SOURCE 200809L   /* isatty, fileno - функции POSIX */
-
 #include <stdio.h>
 #include <stdlib.h>   /* malloc, realloc, free, strtod */
 #include <string.h>   /* strcmp, strlen, memcpy */
@@ -29,11 +27,6 @@
 #include <ctype.h>    /* isspace */
 #include <math.h>     /* fabs */
 #include <time.h>     /* time, localtime - сегодняшняя дата */
-#ifdef _WIN32
-#include <io.h>       /* _isatty, _fileno */
-#else
-#include <unistd.h>   /* isatty, fileno */
-#endif
 
 #define EPS 1e-9   /* точность сравнения доходов (передается в функции параметром) */
 
@@ -160,11 +153,11 @@ status_code liver_copy(const Liver *src, Liver *dst) {
 }
 
 /* Дата как число гггг*10000 + мм*100 + дд: у более поздней даты число больше */
-status_code birth_key(const Liver *liver, long *key) {
+status_code birth_key(const Liver *liver, long long *key) {
     if (liver == NULL || key == NULL) {
         return INVALID_ARGS;
     }
-    *key = liver->year * 10000L + liver->month * 100L + liver->day;
+    *key = liver->year * 10000LL + liver->month * 100LL + liver->day;
     return OK;
 }
 
@@ -206,11 +199,11 @@ status_code list_insert(liver_node **head, const Liver *liver, size_t *position)
     if (head == NULL || liver == NULL || position == NULL) {
         return INVALID_ARGS;
     }
-    long key = 0;
+    long long key = 0;
     birth_key(liver, &key);
     size_t index = 0;
     for (const liver_node *n = *head; n != NULL; n = n->next) {
-        long current = 0;
+        long long current = 0;
         birth_key(&n->data, &current);
         if (current < key) {
             break;   /* этот житель старше нового - новый встает перед ним */
@@ -455,7 +448,7 @@ status_code check_latin(const char *str, const int allow_empty) {
 }
 
 /* Сегодняшняя дата числом гггг*10000 + мм*100 + дд */
-status_code today_key(long *key) {
+status_code today_key(long long *key) {
     if (key == NULL) {
         return INVALID_ARGS;
     }
@@ -467,7 +460,7 @@ status_code today_key(long *key) {
     if (local == NULL) {
         return TIME_ERROR;
     }
-    *key = (local->tm_year + 1900) * 10000L + (local->tm_mon + 1) * 100L + local->tm_mday;
+    *key = (local->tm_year + 1900) * 10000LL + (local->tm_mon + 1) * 100LL + local->tm_mday;
     return OK;
 }
 
@@ -543,7 +536,7 @@ status_code parse_gender(const char *str, char *gender) {
  * Каждой ошибке - свой статус, чтобы сообщить, какое поле неправильное.
  */
 status_code make_liver(const char *surname, const char *name, const char *patronymic, const char *birth,
-                       const char *gender, const char *income, const long today, Liver *liver) {
+                       const char *gender, const char *income, const long long today, Liver *liver) {
     if (surname == NULL || name == NULL || patronymic == NULL || birth == NULL || gender == NULL
         || income == NULL || liver == NULL) {
         return INVALID_ARGS;
@@ -562,7 +555,7 @@ status_code make_liver(const char *surname, const char *name, const char *patron
     if (parse_date(birth, &result.day, &result.month, &result.year) != OK) {
         return BAD_BIRTH;
     }
-    long key = 0;
+    long long key = 0;
     birth_key(&result, &key);
     if (key > today) {
         return BAD_BIRTH;   /* еще не родился */
@@ -628,29 +621,6 @@ status_code read_line(FILE *in, char **line) {
     return OK;
 }
 
-status_code skip_bom(FILE *in) {
-    if (in == NULL) {
-        return INVALID_ARGS;
-    }
-    int c = fgetc(in);
-    if (c != 0xEF) {
-        if (c != EOF) {
-            ungetc(c, in);
-        }
-        return OK;
-    }
-    c = fgetc(in);
-    if (c == 0xBB) {
-        c = fgetc(in);
-        if (c != 0xBF && c != EOF) {
-            ungetc(c, in);
-        }
-    } else if (c != EOF) {
-        ungetc(c, in);
-    }
-    return OK;
-}
-
 status_code split_words(char *line, char **words, const size_t max_words, size_t *count) {
     if (line == NULL || words == NULL || count == NULL) {
         return INVALID_ARGS;
@@ -704,13 +674,12 @@ status_code trim(char *str) {
 }
 
 /* Прочитать файл жителей в список. *line_number - строка с ошибкой */
-status_code read_file(FILE *in, const long today, liver_node **head, size_t *line_number) {
+status_code read_file(FILE *in, const long long today, liver_node **head, size_t *line_number) {
     if (in == NULL || head == NULL || line_number == NULL) {
         return INVALID_ARGS;
     }
     *head = NULL;
     *line_number = 0;
-    skip_bom(in);
     status_code sc = OK;
     while (sc == OK) {
         char *line = NULL;
@@ -789,6 +758,9 @@ status_code save_list(FILE *out, const liver_node *head) {
         fprintf(out, "%s %s%s%s %02d.%02d.%04d %c %.15g\n", l->surname, l->name, l->patronymic[0] != '\0' ? " " : "",
                 l->patronymic, l->day, l->month, l->year, l->gender, l->income);
     }
+    if (ferror(out)) {
+        return FILE_ERROR;
+    }
     return OK;
 }
 
@@ -807,25 +779,25 @@ status_code print_field_error(FILE *out, const status_code sc) {
         return INVALID_ARGS;
     }
     switch (sc) {
-        case BAD_SURNAME:
+        case BAD_SURNAME:   /* ошибка фамилии */
             fprintf(out, "surname must contain only Latin letters");
             break;
-        case BAD_NAME:
+        case BAD_NAME:   /* ошибка имени */
             fprintf(out, "name must contain only Latin letters");
             break;
-        case BAD_PATRONYMIC:
+        case BAD_PATRONYMIC:   /* ошибка отчества */
             fprintf(out, "patronymic must contain only Latin letters (or be empty)");
             break;
-        case BAD_BIRTH:
+        case BAD_BIRTH:   /* неверная дата или дата в будущем */
             fprintf(out, "birth date must be a real date dd.MM.yyyy, not later than today");
             break;
-        case BAD_GENDER:
+        case BAD_GENDER:   /* пол не M и не W */
             fprintf(out, "gender must be M or W");
             break;
-        case BAD_INCOME:
+        case BAD_INCOME:   /* доход не неотрицательное число */
             fprintf(out, "income must be a number 0 or more (digits and one dot)");
             break;
-        default:
+        default:   /* запасная ветка для остальных статусов */
             fprintf(out, "wrong value");
             break;
     }
@@ -834,22 +806,14 @@ status_code print_field_error(FILE *out, const status_code sc) {
 
 /* ===================== диалог ===================== */
 
-typedef struct {
-    FILE *in;
-    int interactive;
-    long today;
-} dialog;
-
-/* Спросить строку (подсказка - только при вводе с клавиатуры); строка без пробелов по краям */
-status_code ask_line(const dialog *d, const char *prompt, char **line) {
-    if (d == NULL || prompt == NULL || line == NULL) {
+/* Спросить строку (подсказка печатается всегда); строка без пробелов по краям */
+status_code ask_line(FILE *in, const char *prompt, char **line) {
+    if (in == NULL || prompt == NULL || line == NULL) {
         return INVALID_ARGS;
     }
-    if (d->interactive) {
-        printf("%s: ", prompt);
-        fflush(stdout);
-    }
-    status_code sc = read_line(d->in, line);
+    printf("%s: ", prompt);
+    fflush(stdout);
+    status_code sc = read_line(in, line);
     if (sc == OK) {
         trim(*line);
     }
@@ -857,8 +821,8 @@ status_code ask_line(const dialog *d, const char *prompt, char **line) {
 }
 
 /* Спросить все поля жителя; неправильные данные - сообщение и все поля заново */
-status_code ask_liver(const dialog *d, Liver *liver) {
-    if (d == NULL || liver == NULL) {
+status_code ask_liver(FILE *in, const long long today, Liver *liver) {
+    if (in == NULL || liver == NULL) {
         return INVALID_ARGS;
     }
     const char *prompts[6] = {"Surname", "Name", "Patronymic (empty line - none)", "Birth date dd.MM.yyyy",
@@ -867,10 +831,10 @@ status_code ask_liver(const dialog *d, Liver *liver) {
         char *fields[6] = {NULL, NULL, NULL, NULL, NULL, NULL};
         status_code sc = OK;
         for (int i = 0; i < 6 && sc == OK; i++) {
-            sc = ask_line(d, prompts[i], &fields[i]);
+            sc = ask_line(in, prompts[i], &fields[i]);
         }
         if (sc == OK) {
-            sc = make_liver(fields[0], fields[1], fields[2], fields[3], fields[4], fields[5], d->today, liver);
+            sc = make_liver(fields[0], fields[1], fields[2], fields[3], fields[4], fields[5], today, liver);
         }
         for (int i = 0; i < 6; i++) {
             free(fields[i]);
@@ -907,7 +871,7 @@ status_code parse_position(const char *str, size_t *number) {
 }
 
 /* Разобрать условия find: пары "поле значение" */
-status_code parse_query(char **words, const size_t count, search_query *q, const char **problem) {
+status_code parse_query(char *const *words, const size_t count, search_query *q, const char **problem) {
     if (words == NULL || q == NULL || problem == NULL) {
         return INVALID_ARGS;
     }
@@ -943,8 +907,8 @@ status_code parse_query(char **words, const size_t count, search_query *q, const
 }
 
 /* Выполнить команду. Наружу - только ALLOC_ERROR / END_OF_INPUT (ввод кончился посреди add/edit/save) */
-status_code run_command(const dialog *d, liver_node **head, history *h, char *line, int *finish) {
-    if (d == NULL || head == NULL || h == NULL || line == NULL || finish == NULL) {
+status_code run_command(FILE *in, const long long today, liver_node **head, history *h, char *line, int *finish) {
+    if (in == NULL || head == NULL || h == NULL || line == NULL || finish == NULL) {
         return INVALID_ARGS;
     }
     *finish = 0;
@@ -1015,7 +979,7 @@ status_code run_command(const dialog *d, liver_node **head, history *h, char *li
             return OK;
         }
         Liver liver;
-        status_code sc = ask_liver(d, &liver);
+        status_code sc = ask_liver(in, today, &liver);
         if (sc != OK) {
             return sc;   /* END_OF_INPUT или ALLOC_ERROR */
         }
@@ -1039,7 +1003,7 @@ status_code run_command(const dialog *d, liver_node **head, history *h, char *li
     }
     if (strcmp(command, "save") == 0) {
         char *path = NULL;
-        status_code sc = ask_line(d, "File path", &path);
+        status_code sc = ask_line(in, "File path", &path);
         if (sc != OK) {
             return sc;
         }
@@ -1047,9 +1011,13 @@ status_code run_command(const dialog *d, liver_node **head, history *h, char *li
         if (out == NULL) {
             fprintf(stderr, "Error: can not create file '%s'\n", path);
         } else {
-            save_list(out, *head);
-            fclose(out);
-            printf("Saved to '%s'\n", path);
+            status_code write_sc = save_list(out, *head);
+            int close_err = fclose(out) != 0;
+            if (write_sc != OK || close_err) {
+                fprintf(stderr, "Error: can not write file '%s'\n", path);
+            } else {
+                printf("Saved to '%s'\n", path);
+            }
         }
         free(path);
         return OK;
@@ -1078,22 +1046,18 @@ status_code run_command(const dialog *d, liver_node **head, history *h, char *li
 }
 
 int main(int argc, char *argv[]) {
+    /* 1) проверка аргумента командной строки и получение текущей даты */
     if (argc != 2) {
         fprintf(stderr, "Usage: lab3_task7 <residents file>\n");
         return 1;
     }
-    dialog d;
-    d.in = stdin;
-#ifdef _WIN32
-    d.interactive = _isatty(_fileno(stdin));
-#else
-    d.interactive = isatty(fileno(stdin));
-#endif
-    if (today_key(&d.today) != OK) {
+    long long today = 0;
+    if (today_key(&today) != OK) {
         fprintf(stderr, "Error: can not get the system date\n");
         return 1;
     }
 
+    /* 2) чтение файла жителей в упорядоченный список */
     FILE *in = fopen(argv[1], "r");
     if (in == NULL) {
         fprintf(stderr, "Error: can not open file '%s'\n", argv[1]);
@@ -1101,7 +1065,7 @@ int main(int argc, char *argv[]) {
     }
     liver_node *head = NULL;
     size_t line_number = 0;
-    status_code sc = read_file(in, d.today, &head, &line_number);
+    status_code sc = read_file(in, today, &head, &line_number);
     fclose(in);
     if (sc != OK) {
         if (sc == BAD_LINE) {
@@ -1116,24 +1080,21 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
+    /* 3) интерактивный диалог и журнал изменений для undo */
     history h = {NULL, 0, 0};
-    if (d.interactive) {
-        print_help(stdout);
-    }
+    print_help(stdout);
     int result = 0;
     int finish = 0;
     while (!finish) {
-        if (d.interactive) {
-            printf("> ");
-            fflush(stdout);
-        }
+        printf("> ");
+        fflush(stdout);
         char *line = NULL;
-        sc = read_line(d.in, &line);
+        sc = read_line(stdin, &line);
         if (sc == END_OF_INPUT) {
             break;
         }
         if (sc == OK) {
-            sc = run_command(&d, &head, &h, line, &finish);
+            sc = run_command(stdin, today, &head, &h, line, &finish);
             free(line);
         }
         if (sc == END_OF_INPUT) {
@@ -1147,6 +1108,7 @@ int main(int argc, char *argv[]) {
             break;
         }
     }
+    /* 4) освобождение журнала и списка */
     history_destroy(&h);
     list_destroy(&head);
     return result;

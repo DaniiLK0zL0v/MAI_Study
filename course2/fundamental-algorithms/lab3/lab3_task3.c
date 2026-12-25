@@ -295,43 +295,91 @@ status_code build_tree(const unsigned long long frequencies[BYTE_VALUES], huffma
 }
 
 /*
- * Записать коды всех листьев поддерева node. path - путь от корня (символы '0'/'1'),
- * depth - его длина. Код листа копируется в codes[байт] (строка в динамической памяти).
- * Глубина рекурсии не больше 255: у дерева из 256 листьев путь не длиннее 255.
+ * Построить коды всех листьев дерева (без рекурсии, на своем стеке в куче).
+ * В стеке хранятся номер узла, его глубина и бит ребра ('0' влево, '1' вправо).
+ * path - текущий путь от корня. Код листа копируется в codes[байт].
  */
-status_code collect_codes(const huffman_tree *tree, const int node, char *path, const int depth,
-                          char *codes[BYTE_VALUES]) {
-    if (tree == NULL || path == NULL || codes == NULL || node < 0) {
+status_code collect_codes(const huffman_tree *tree, char *codes[BYTE_VALUES]) {
+    if (tree == NULL || codes == NULL || tree->nodes == NULL || tree->root < 0 || tree->root >= tree->count) {
         return INVALID_ARGS;
     }
-    const tree_node *current = &tree->nodes[node];
-    if (current->symbol >= 0) {
-        /* лист: код = путь. depth == 0 только если весь файл из одного значения байта -
-           тогда по условию код "0" */
-        int length = depth == 0 ? 1 : depth;
-        char *code = (char *)malloc((size_t)length + 1);
-        if (code == NULL) {
-            return ALLOC_ERROR;
+    /* путь от корня не длиннее 255 символов; стеки на MAX_NODES вмещают весь обход */
+    char *path = (char *)malloc(BYTE_VALUES);
+    int *stack_node = (int *)malloc(MAX_NODES * sizeof(int));
+    int *stack_depth = (int *)malloc(MAX_NODES * sizeof(int));
+    char *stack_bit = (char *)malloc(MAX_NODES);
+    if (path == NULL || stack_node == NULL || stack_depth == NULL || stack_bit == NULL) {
+        free(path);
+        free(stack_node);
+        free(stack_depth);
+        free(stack_bit);
+        return ALLOC_ERROR;
+    }
+
+    status_code sc = OK;
+    int top = 0;
+    stack_node[top] = tree->root;
+    stack_depth[top] = 0;
+    stack_bit[top] = '\0';
+    top++;
+
+    while (top > 0) {
+        top--;
+        int node = stack_node[top];
+        int depth = stack_depth[top];
+        char bit = stack_bit[top];
+        if (node < 0 || node >= tree->count || depth < 0 || depth >= BYTE_VALUES) {
+            sc = INVALID_ARGS;
+            break;
         }
-        if (depth == 0) {
-            code[0] = '0';
-        } else {
-            for (int i = 0; i < depth; i++) {
-                code[i] = path[i];
+        if (depth > 0) {
+            path[depth - 1] = bit;
+        }
+        const tree_node *current = &tree->nodes[node];
+        if (current->symbol >= 0) {
+            if (current->symbol >= BYTE_VALUES) {
+                sc = INVALID_ARGS;
+                break;
             }
+            /* лист: код = путь. depth == 0 только если весь файл из одного значения байта -
+               тогда по условию код "0" */
+            int length = depth == 0 ? 1 : depth;
+            char *code = (char *)malloc((size_t)length + 1);
+            if (code == NULL) {
+                sc = ALLOC_ERROR;
+                break;
+            }
+            if (depth == 0) {
+                code[0] = '0';
+            } else {
+                for (int i = 0; i < depth; i++) {
+                    code[i] = path[i];
+                }
+            }
+            code[length] = '\0';
+            codes[current->symbol] = code;
+        } else {
+            /* сначала кладем правый ('1'), потом левый ('0'), чтобы левый вышел первым */
+            if (top + 2 > MAX_NODES) {
+                sc = INVALID_ARGS;
+                break;
+            }
+            stack_node[top] = current->right;
+            stack_depth[top] = depth + 1;
+            stack_bit[top] = '1';
+            top++;
+            stack_node[top] = current->left;
+            stack_depth[top] = depth + 1;
+            stack_bit[top] = '0';
+            top++;
         }
-        code[length] = '\0';
-        codes[current->symbol] = code;
-        return OK;
     }
-    /* внутренний узел: налево - '0', направо - '1' */
-    path[depth] = '0';
-    status_code sc = collect_codes(tree, current->left, path, depth + 1, codes);
-    if (sc != OK) {
-        return sc;
-    }
-    path[depth] = '1';
-    return collect_codes(tree, current->right, path, depth + 1, codes);
+
+    free(path);
+    free(stack_node);
+    free(stack_depth);
+    free(stack_bit);
+    return sc;
 }
 
 /* Освободить коды (у байтов, которых нет в файле, код NULL - free(NULL) ничего не делает) */
@@ -357,13 +405,7 @@ status_code make_codes(const huffman_tree *tree, char *codes[BYTE_VALUES]) {
     if (tree->root < 0) {
         return OK;   /* пустой файл - кодов нет */
     }
-    /* путь от корня не длиннее 255 символов */
-    char *path = (char *)malloc(BYTE_VALUES);
-    if (path == NULL) {
-        return ALLOC_ERROR;
-    }
-    status_code sc = collect_codes(tree, tree->root, path, 0, codes);
-    free(path);
+    status_code sc = collect_codes(tree, codes);
     if (sc != OK) {
         free_codes(codes);
     }
@@ -401,6 +443,9 @@ status_code estimate_compression(const unsigned long long frequencies[BYTE_VALUE
         }
         unsigned long long length = 0;
         code_length(codes[b], &length);
+        if (length == 0) {
+            return INVALID_ARGS;   /* пустой код при ненулевой частоте недопустим */
+        }
         /* bits += frequency * length без переполнения: проверяем до умножения и сложения */
         if (frequencies[b] > (ULLONG_MAX - bits) / length) {
             return OVERFLOW_ERROR;
@@ -430,6 +475,9 @@ status_code print_result(FILE *out, const unsigned long long frequencies[BYTE_VA
     fprintf(out, "byte  frequency  code\n");
     for (int b = 0; b < BYTE_VALUES; b++) {
         if (frequencies[b] > 0) {
+            if (codes[b] == NULL) {
+                return INVALID_ARGS;
+            }
             fprintf(out, "%4d  %9llu  %s\n", b, frequencies[b], codes[b]);
         }
     }

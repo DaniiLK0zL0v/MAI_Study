@@ -14,14 +14,14 @@
  *     trace best               - в трассировочный файл: студенты, у которых средняя оценка
  *                                выше средней по всем студентам
  *     help, exit
- * Подсказки ("> ") печатаются, только если команды вводятся с клавиатуры.
+ * Подсказки ("> ") печатаются при каждом вводе.
  *
  * Трассировочный файл создается заново при запуске (старое содержимое стирается) и пишется
  * по мере команд trace. Он не может быть тем же файлом, что файл со студентами: это проверяется
  * по самому файлу (same_file), а не по строке пути.
  */
-/* _POSIX_C_SOURCE - до всех #include: stat и isatty - функции POSIX, в режиме -std=c99
-   заголовки Linux показывают их только после этой строки */
+/* _POSIX_C_SOURCE - до всех #include: stat - функция POSIX, в режиме -std=c99
+   заголовки Linux показывают ее только после этой строки */
 #define _POSIX_C_SOURCE 200809L
 
 #include <stdio.h>
@@ -30,11 +30,8 @@
 #include <limits.h>   /* LLONG_MAX */
 #include <stdint.h>   /* SIZE_MAX */
 #include <ctype.h>    /* isspace */
-#ifdef _WIN32
-#include <io.h>         /* _isatty, _fileno */
-#else
+#ifndef _WIN32
 #include <sys/stat.h>   /* stat - сведения о файле для same_file */
-#include <unistd.h>     /* isatty, fileno */
 #endif
 
 #define MARKS_COUNT 5   /* оценок у каждого студента */
@@ -56,6 +53,7 @@ typedef enum {
     NOT_FOUND,         /* студента с таким id нет */
     NO_STUDENTS,       /* студентов нет - средней по всем не бывает */
     BAD_PATH,          /* путь к файлу неправильный (Windows, same_file) */
+    FILE_ERROR,        /* ошибка записи в трассировочный файл */
     ALLOC_ERROR        /* malloc / realloc не смогли выделить память */
 } status_code;
 
@@ -508,30 +506,6 @@ status_code read_line(FILE *in, char **line) {
     return OK;
 }
 
-/* Пропустить метку BOM (EF BB BF) в начале файла - ее пишет Блокнот */
-status_code skip_bom(FILE *in) {
-    if (in == NULL) {
-        return INVALID_ARGS;
-    }
-    int c = fgetc(in);
-    if (c != 0xEF) {
-        if (c != EOF) {
-            ungetc(c, in);
-        }
-        return OK;
-    }
-    c = fgetc(in);
-    if (c == 0xBB) {
-        c = fgetc(in);
-        if (c != 0xBF && c != EOF) {
-            ungetc(c, in);
-        }
-    } else if (c != EOF) {
-        ungetc(c, in);
-    }
-    return OK;
-}
-
 /* Строка пустая или из одних пробелов? */
 status_code is_blank(const char *line, int *empty) {
     if (line == NULL || empty == NULL) {
@@ -559,7 +533,6 @@ status_code read_students(FILE *in, student_list *list, size_t *line_number) {
     list->count = 0;
     list->capacity = 0;
     *line_number = 0;
-    skip_bom(in);
     status_code sc = OK;
     while (sc == OK) {
         char *line = NULL;
@@ -662,11 +635,14 @@ status_code same_file(const char *path1, const char *path2, int *equal) {
 /* ===================== вывод ===================== */
 
 status_code print_student(FILE *out, const Student *s) {
-    if (out == NULL || s == NULL) {
+    if (out == NULL || s == NULL || s->marks == NULL || s->surname == NULL || s->name == NULL || s->group == NULL) {
         return INVALID_ARGS;
     }
     double average = 0.0;
-    mark_average(s, &average);
+    status_code sc = mark_average(s, &average);
+    if (sc != OK) {
+        return sc;
+    }
     fprintf(out, "%lld %s %s, group %s, marks", s->id, s->surname, s->name, s->group);
     for (int i = 0; i < MARKS_COUNT; i++) {
         fprintf(out, " %u", (unsigned)s->marks[i]);
@@ -699,13 +675,18 @@ status_code print_list(FILE *out, const student_list *list) {
 
 /* Трассировка одного студента: фамилия и имя, группа, средняя оценка */
 status_code trace_student(FILE *trace, const Student *s) {
-    if (trace == NULL || s == NULL) {
+    if (trace == NULL || s == NULL || s->marks == NULL || s->surname == NULL || s->name == NULL || s->group == NULL) {
         return INVALID_ARGS;
     }
     double average = 0.0;
-    mark_average(s, &average);
+    status_code sc = mark_average(s, &average);
+    if (sc != OK) {
+        return sc;
+    }
     fprintf(trace, "%s %s, group %s, average %.2f\n", s->surname, s->name, s->group, average);
-    fflush(trace);
+    if (fflush(trace) != 0 || ferror(trace)) {
+        return FILE_ERROR;
+    }
     return OK;
 }
 
@@ -718,7 +699,9 @@ status_code trace_best(FILE *trace, const Student *const *best, const size_t cou
     for (size_t i = 0; i < count; i++) {
         fprintf(trace, "%s %s\n", best[i]->surname, best[i]->name);
     }
-    fflush(trace);
+    if (fflush(trace) != 0 || ferror(trace)) {
+        return FILE_ERROR;
+    }
     return OK;
 }
 
@@ -838,8 +821,11 @@ status_code run_command(student_list *list, FILE *trace, char *line, int *finish
             if (sc != OK) {
                 return sc;
             }
-            trace_best(trace, best, best_count, overall);
+            sc = trace_best(trace, best, best_count, overall);
             free(best);
+            if (sc != OK) {
+                return sc;
+            }
             printf("Written to the trace file: %zu students above the average\n", best_count);
             return OK;
         }
@@ -853,7 +839,10 @@ status_code run_command(student_list *list, FILE *trace, char *line, int *finish
             fprintf(stderr, "Error: no student with id %lld\n", id);
             return OK;
         }
-        trace_student(trace, &list->items[position]);
+        status_code sc = trace_student(trace, &list->items[position]);
+        if (sc != OK) {
+            return sc;
+        }
         printf("Written to the trace file: student %lld\n", id);
         return OK;
     }
@@ -929,22 +918,13 @@ int main(int argc, char *argv[]) {
     }
 
     /* 4) диалог */
-#ifdef _WIN32
-    int interactive = _isatty(_fileno(stdin));
-#else
-    int interactive = isatty(fileno(stdin));
-#endif
-    if (interactive) {
-        printf("Read %zu students from '%s'\n", list.count, argv[1]);
-        print_help(stdout);
-    }
+    printf("Read %zu students from '%s'\n", list.count, argv[1]);
+    print_help(stdout);
     int result = 0;
     int finish = 0;
     while (!finish) {
-        if (interactive) {
-            printf("> ");
-            fflush(stdout);
-        }
+        printf("> ");
+        fflush(stdout);
         char *line = NULL;
         sc = read_line(stdin, &line);
         if (sc == END_OF_INPUT) {
@@ -955,12 +935,21 @@ int main(int argc, char *argv[]) {
             free(line);
         }
         if (sc != OK) {
-            fprintf(stderr, sc == ALLOC_ERROR ? "Error: not enough memory\n" : "Error: internal error\n");
+            if (sc == ALLOC_ERROR) {
+                fprintf(stderr, "Error: not enough memory\n");
+            } else if (sc == FILE_ERROR) {
+                fprintf(stderr, "Error: can not write file '%s'\n", argv[2]);
+            } else {
+                fprintf(stderr, "Error: internal error\n");
+            }
             result = 1;
             break;
         }
     }
-    fclose(trace);
+    if (fclose(trace) != 0 && result == 0) {
+        fprintf(stderr, "Error: can not write file '%s'\n", argv[2]);
+        result = 1;
+    }
     list_destroy(&list);
     return result;
 }

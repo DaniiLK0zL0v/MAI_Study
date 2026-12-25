@@ -15,28 +15,37 @@ program: lab3_task7
 name: list: младшие первыми; равные даты - в порядке файла; пустые строки пропускаются
 args: tests/data/task7_residents.txt
 input: list
-out: Residents: 6
+out: Commands: list, find <field> <value> [...] (fields: surname name patronymic birth gender income),
+out:           add, edit <number>, delete <number>, save, undo, help, exit
+out: > Residents: 6
 out: 1. Petrova Anna, 15.03.2005, W, income 30000.00
 out: 2. Orlov Petr, 29.02.2000, M, income 41000.00
 out: 3. Ivanov Ivan Ivanovich, 01.02.1990, M, income 50000.50
 out: 4. Sidorov Oleg Petrovich, 01.02.1990, M, income 0.00
 out: 5. Kuznetsova Maria Olegovna, 31.12.1975, W, income 72000.25
 out: 6. Smirnov Pavel Ivanovich, 05.05.1960, M, income 25000.00
+out: >
 code: 0
 
 name: find по фамилии
 args: tests/data/task7_residents.txt
 input: find surname Ivanov
-out: Found: 1
+out: Commands: list, find <field> <value> [...] (fields: surname name patronymic birth gender income),
+out:           add, edit <number>, delete <number>, save, undo, help, exit
+out: > Found: 1
 out: 3. Ivanov Ivan Ivanovich, 01.02.1990, M, income 50000.50
+out: >
 code: 0
 
 name: find по полу и дате рождения (две пары условий)
 args: tests/data/task7_residents.txt
 input: find gender M birth 01.02.1990
-out: Found: 2
+out: Commands: list, find <field> <value> [...] (fields: surname name patronymic birth gender income),
+out:           add, edit <number>, delete <number>, save, undo, help, exit
+out: > Found: 2
 out: 3. Ivanov Ivan Ivanovich, 01.02.1990, M, income 50000.50
 out: 4. Sidorov Oleg Petrovich, 01.02.1990, M, income 0.00
+out: >
 code: 0
 
 name: find без отчества (patronymic -) и по доходу (сравнение с eps)
@@ -44,21 +53,27 @@ args: tests/data/task7_residents.txt
 input: find patronymic -
 input: find income 72000.25
 input: find income 72000.2
-out: Found: 2
+out: Commands: list, find <field> <value> [...] (fields: surname name patronymic birth gender income),
+out:           add, edit <number>, delete <number>, save, undo, help, exit
+out: > Found: 2
 out: 1. Petrova Anna, 15.03.2005, W, income 30000.00
 out: 2. Orlov Petr, 29.02.2000, M, income 41000.00
-out: Found: 1
+out: > Found: 1
 out: 5. Kuznetsova Maria Olegovna, 31.12.1975, W, income 72000.25
-out: Found: 0
+out: > Found: 0
+out: >
 code: 0
 
 name: find: никого и все условия
 args: tests/data/task7_residents.txt
 input: find name Nobody
 input: find surname Orlov name Petr patronymic - birth 29.02.2000 gender M income 41000
-out: Found: 0
-out: Found: 1
+out: Commands: list, find <field> <value> [...] (fields: surname name patronymic birth gender income),
+out:           add, edit <number>, delete <number>, save, undo, help, exit
+out: > Found: 0
+out: > Found: 1
 out: 2. Orlov Petr, 29.02.2000, M, income 41000.00
+out: >
 code: 0
 
 name: add: младший встает первым, самый старший - последним
@@ -78,9 +93,11 @@ input: 01.01.1930
 input: M
 input: 1.5
 input: list
-out: Added
-out: Added
-out: Residents: 8
+out: Commands: list, find <field> <value> [...] (fields: surname name patronymic birth gender income),
+out:           add, edit <number>, delete <number>, save, undo, help, exit
+out: > Surname: Name: Patronymic (empty line - none): Birth date dd.MM.yyyy: Gender M/W: Income: Added
+out: > Surname: Name: Patronymic (empty line - none): Birth date dd.MM.yyyy: Gender M/W: Income: Added
+out: > Residents: 8
 out: 1. Young Kid, 01.01.2020, M, income 0.00
 out: 2. Petrova Anna, 15.03.2005, W, income 30000.00
 out: 3. Orlov Petr, 29.02.2000, M, income 41000.00
@@ -89,6 +106,7 @@ out: 5. Sidorov Oleg Petrovich, 01.02.1990, M, income 0.00
 out: 6. Kuznetsova Maria Olegovna, 31.12.1975, W, income 72000.25
 out: 7. Smirnov Pavel Ivanovich, 05.05.1960, M, income 25000.00
 out: 8. Old Man Ivanovich, 01.01.1930, M, income 1.50
+out: >
 code: 0
 
 name: add: та же дата рождения - после уже стоящих с этой датой
@@ -101,8 +119,10 @@ input: 01.02.1990
 input: W
 input: 10.0
 input: list
-out: Added
-out: Residents: 7
+out: Commands: list, find <field> <value> [...] (fields: surname name patronymic birth gender income),
+out:           add, edit <number>, delete <number>, save, undo, help, exit
+out: > Surname: Name: Patronymic (empty line - none): Birth date dd.MM.yyyy: Gender M/W: Income: Added
+out: > Residents: 7
 out: 1. Petrova Anna, 15.03.2005, W, income 30000.00
 out: 2. Orlov Petr, 29.02.2000, M, income 41000.00
 out: 3. Ivanov Ivan Ivanovich, 01.02.1990, M, income 50000.50
@@ -110,6 +130,7 @@ out: 4. Sidorov Oleg Petrovich, 01.02.1990, M, income 0.00
 out: 5. Lee Kim, 01.02.1990, W, income 10.00
 out: 6. Kuznetsova Maria Olegovna, 31.12.1975, W, income 72000.25
 out: 7. Smirnov Pavel Ivanovich, 05.05.1960, M, income 25000.00
+out: >
 code: 0
 
 name: edit: житель меняет место по новой дате
@@ -122,27 +143,33 @@ input: 01.01.1930
 input: M
 input: 1.5
 input: list
-out: Changed
-out: Residents: 6
+out: Commands: list, find <field> <value> [...] (fields: surname name patronymic birth gender income),
+out:           add, edit <number>, delete <number>, save, undo, help, exit
+out: > Surname: Name: Patronymic (empty line - none): Birth date dd.MM.yyyy: Gender M/W: Income: Changed
+out: > Residents: 6
 out: 1. Orlov Petr, 29.02.2000, M, income 41000.00
 out: 2. Ivanov Ivan Ivanovich, 01.02.1990, M, income 50000.50
 out: 3. Sidorov Oleg Petrovich, 01.02.1990, M, income 0.00
 out: 4. Kuznetsova Maria Olegovna, 31.12.1975, W, income 72000.25
 out: 5. Smirnov Pavel Ivanovich, 05.05.1960, M, income 25000.00
 out: 6. Old Man Ivanovich, 01.01.1930, M, income 1.50
+out: >
 code: 0
 
 name: delete
 args: tests/data/task7_residents.txt
 input: delete 2
 input: list
-out: Deleted
-out: Residents: 5
+out: Commands: list, find <field> <value> [...] (fields: surname name patronymic birth gender income),
+out:           add, edit <number>, delete <number>, save, undo, help, exit
+out: > Deleted
+out: > Residents: 5
 out: 1. Petrova Anna, 15.03.2005, W, income 30000.00
 out: 2. Ivanov Ivan Ivanovich, 01.02.1990, M, income 50000.50
 out: 3. Sidorov Oleg Petrovich, 01.02.1990, M, income 0.00
 out: 4. Kuznetsova Maria Olegovna, 31.12.1975, W, income 72000.25
 out: 5. Smirnov Pavel Ivanovich, 05.05.1960, M, income 25000.00
+out: >
 code: 0
 
 name: undo: N = 4 - отменяются 2 последних (delete и edit), add остаются
@@ -171,12 +198,14 @@ input: 1.5
 input: delete 1
 input: undo
 input: list
-out: Added
-out: Added
-out: Changed
-out: Deleted
-out: Undone 2 of 4 modification(s)
-out: Residents: 8
+out: Commands: list, find <field> <value> [...] (fields: surname name patronymic birth gender income),
+out:           add, edit <number>, delete <number>, save, undo, help, exit
+out: > Surname: Name: Patronymic (empty line - none): Birth date dd.MM.yyyy: Gender M/W: Income: Added
+out: > Surname: Name: Patronymic (empty line - none): Birth date dd.MM.yyyy: Gender M/W: Income: Added
+out: > Surname: Name: Patronymic (empty line - none): Birth date dd.MM.yyyy: Gender M/W: Income: Changed
+out: > Deleted
+out: > Undone 2 of 4 modification(s)
+out: > Residents: 8
 out: 1. Young Kid, 01.01.2020, M, income 0.00
 out: 2. Petrova Anna, 15.03.2005, W, income 30000.00
 out: 3. Orlov Petr, 29.02.2000, M, income 41000.00
@@ -185,6 +214,7 @@ out: 5. Sidorov Oleg Petrovich, 01.02.1990, M, income 0.00
 out: 6. Lee Kim, 01.02.1990, W, income 10.00
 out: 7. Kuznetsova Maria Olegovna, 31.12.1975, W, income 72000.25
 out: 8. Smirnov Pavel Ivanovich, 05.05.1960, M, income 25000.00
+out: >
 code: 0
 
 name: undo: N = 1 - отменять нечего, журнал остается; после еще одного изменения N = 2 - отменяется одно
@@ -194,16 +224,19 @@ input: undo
 input: delete 1
 input: undo
 input: list
-out: Deleted
-out: Nothing to undo: 1 modification(s), [N/2] = 0
-out: Deleted
-out: Undone 1 of 2 modification(s)
-out: Residents: 5
+out: Commands: list, find <field> <value> [...] (fields: surname name patronymic birth gender income),
+out:           add, edit <number>, delete <number>, save, undo, help, exit
+out: > Deleted
+out: > Nothing to undo: 1 modification(s), [N/2] = 0
+out: > Deleted
+out: > Undone 1 of 2 modification(s)
+out: > Residents: 5
 out: 1. Orlov Petr, 29.02.2000, M, income 41000.00
 out: 2. Ivanov Ivan Ivanovich, 01.02.1990, M, income 50000.50
 out: 3. Sidorov Oleg Petrovich, 01.02.1990, M, income 0.00
 out: 4. Kuznetsova Maria Olegovna, 31.12.1975, W, income 72000.25
 out: 5. Smirnov Pavel Ivanovich, 05.05.1960, M, income 25000.00
+out: >
 code: 0
 
 name: undo: N = 3 - отменяется 1; после отмены N = 0
@@ -220,18 +253,21 @@ input: delete 2
 input: undo
 input: undo
 input: list
-out: Added
-out: Deleted
-out: Deleted
-out: Undone 1 of 3 modification(s)
-out: Nothing to undo: 0 modification(s), [N/2] = 0
-out: Residents: 6
+out: Commands: list, find <field> <value> [...] (fields: surname name patronymic birth gender income),
+out:           add, edit <number>, delete <number>, save, undo, help, exit
+out: > Surname: Name: Patronymic (empty line - none): Birth date dd.MM.yyyy: Gender M/W: Income: Added
+out: > Deleted
+out: > Deleted
+out: > Undone 1 of 3 modification(s)
+out: > Nothing to undo: 0 modification(s), [N/2] = 0
+out: > Residents: 6
 out: 1. Young Kid, 01.01.2020, M, income 0.00
 out: 2. Orlov Petr, 29.02.2000, M, income 41000.00
 out: 3. Ivanov Ivan Ivanovich, 01.02.1990, M, income 50000.50
 out: 4. Sidorov Oleg Petrovich, 01.02.1990, M, income 0.00
 out: 5. Kuznetsova Maria Olegovna, 31.12.1975, W, income 72000.25
 out: 6. Smirnov Pavel Ivanovich, 05.05.1960, M, income 25000.00
+out: >
 code: 0
 
 name: undo возвращает удаленного на его прежнее место среди равных дат
@@ -240,21 +276,27 @@ input: delete 3
 input: delete 3
 input: undo
 input: list
-out: Deleted
-out: Deleted
-out: Undone 1 of 2 modification(s)
-out: Residents: 5
+out: Commands: list, find <field> <value> [...] (fields: surname name patronymic birth gender income),
+out:           add, edit <number>, delete <number>, save, undo, help, exit
+out: > Deleted
+out: > Deleted
+out: > Undone 1 of 2 modification(s)
+out: > Residents: 5
 out: 1. Petrova Anna, 15.03.2005, W, income 30000.00
 out: 2. Orlov Petr, 29.02.2000, M, income 41000.00
 out: 3. Sidorov Oleg Petrovich, 01.02.1990, M, income 0.00
 out: 4. Kuznetsova Maria Olegovna, 31.12.1975, W, income 72000.25
 out: 5. Smirnov Pavel Ivanovich, 05.05.1960, M, income 25000.00
+out: >
 code: 0
 
 name: ошибки номеров: нет такого жителя
 args: tests/data/task7_residents.txt
 input: delete 99
 input: edit 7
+out: Commands: list, find <field> <value> [...] (fields: surname name patronymic birth gender income),
+out:           add, edit <number>, delete <number>, save, undo, help, exit
+out: > > >
 err: Error: there is no resident number 99
 err: Error: there is no resident number 7
 code: 0
@@ -264,8 +306,11 @@ args: tests/data/task7_residents.txt
 input: delete 1
 input: save
 input: tests/data/res7.txt
-out: Deleted
-out: Saved to 'tests/data/res7.txt'
+out: Commands: list, find <field> <value> [...] (fields: surname name patronymic birth gender income),
+out:           add, edit <number>, delete <number>, save, undo, help, exit
+out: > Deleted
+out: > File path: Saved to 'tests/data/res7.txt'
+out: >
 code: 0
 file: tests/data/res7.txt
 fout: Orlov Petr 29.02.2000 M 41000
@@ -279,13 +324,16 @@ args: tests/data/task7_residents.txt
 input: save
 input: tests/no_dir/res7.txt
 input: list
-out: Residents: 6
+out: Commands: list, find <field> <value> [...] (fields: surname name patronymic birth gender income),
+out:           add, edit <number>, delete <number>, save, undo, help, exit
+out: > File path: > Residents: 6
 out: 1. Petrova Anna, 15.03.2005, W, income 30000.00
 out: 2. Orlov Petr, 29.02.2000, M, income 41000.00
 out: 3. Ivanov Ivan Ivanovich, 01.02.1990, M, income 50000.50
 out: 4. Sidorov Oleg Petrovich, 01.02.1990, M, income 0.00
 out: 5. Kuznetsova Maria Olegovna, 31.12.1975, W, income 72000.25
 out: 6. Smirnov Pavel Ivanovich, 05.05.1960, M, income 25000.00
+out: >
 err: Error: can not create file 'tests/no_dir/res7.txt'
 code: 0
 
@@ -335,9 +383,12 @@ input: 01.01.2000
 input: W
 input: 1.
 input: find surname Ivan
-out: Added
-out: Found: 1
+out: Commands: list, find <field> <value> [...] (fields: surname name patronymic birth gender income),
+out:           add, edit <number>, delete <number>, save, undo, help, exit
+out: > Surname: Name: Patronymic (empty line - none): Birth date dd.MM.yyyy: Gender M/W: Income: Surname: Name: Patronymic (empty line - none): Birth date dd.MM.yyyy: Gender M/W: Income: Surname: Name: Patronymic (empty line - none): Birth date dd.MM.yyyy: Gender M/W: Income: Surname: Name: Patronymic (empty line - none): Birth date dd.MM.yyyy: Gender M/W: Income: Surname: Name: Patronymic (empty line - none): Birth date dd.MM.yyyy: Gender M/W: Income: Surname: Name: Patronymic (empty line - none): Birth date dd.MM.yyyy: Gender M/W: Income: Surname: Name: Patronymic (empty line - none): Birth date dd.MM.yyyy: Gender M/W: Income: Added
+out: > Found: 1
 out: 3. Ivan A, 01.01.2000, W, income 1.00
+out: >
 err: Error: surname must contain only Latin letters, enter all fields again
 err: Error: patronymic must contain only Latin letters (or be empty), enter all fields again
 err: Error: birth date must be a real date dd.MM.yyyy, not later than today, enter all fields again
@@ -365,6 +416,9 @@ input: exit
 input: list
 out: Commands: list, find <field> <value> [...] (fields: surname name patronymic birth gender income),
 out:           add, edit <number>, delete <number>, save, undo, help, exit
+out: > > > > > > > > > > > > > Commands: list, find <field> <value> [...] (fields: surname name patronymic birth gender income),
+out:           add, edit <number>, delete <number>, save, undo, help, exit
+out: >
 err: Error: unknown command 'foo' (type help)
 err: Error: command 'list' takes no arguments
 err: Error: command 'undo' takes no arguments
@@ -382,6 +436,9 @@ name: ввод кончился посреди add
 args: tests/data/task7_residents.txt
 input: add
 input: Ivan
+out: Commands: list, find <field> <value> [...] (fields: surname name patronymic birth gender income),
+out:           add, edit <number>, delete <number>, save, undo, help, exit
+out: > Surname: Name:
 err: Error: the input ended in the middle of a command
 code: 1
 
@@ -426,10 +483,13 @@ input: 01.01.2020
 input: M
 input: 0.0
 input: list
-out: Residents: 0
-out: Added
-out: Residents: 1
+out: Commands: list, find <field> <value> [...] (fields: surname name patronymic birth gender income),
+out:           add, edit <number>, delete <number>, save, undo, help, exit
+out: > Residents: 0
+out: > Surname: Name: Patronymic (empty line - none): Birth date dd.MM.yyyy: Gender M/W: Income: Added
+out: > Residents: 1
 out: 1. Young Kid, 01.01.2020, M, income 0.00
+out: >
 code: 0
 
 name: нет аргументов

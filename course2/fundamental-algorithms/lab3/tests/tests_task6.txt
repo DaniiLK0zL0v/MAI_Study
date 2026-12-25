@@ -14,7 +14,9 @@ program: lab3_task6
 name: list - маршруты: транспорт по алфавиту, остановки по времени (файлы и записи вперемешку)
 args: tests/data/task6_p3.txt tests/data/task6_p1.txt tests/data/task6_p4.txt tests/data/task6_p2.txt
 input: list
-out: Routes: 7
+out: Commands: routes max|min, path max|min, route max|min, stop max|min, idle max,
+out:           list, help, exit
+out: > Routes: 7
 out: A1: 3 stops, length 10.00
 out:   (0, 0) 01.03.2024 08:00:00 - 01.03.2024 08:01:00 start
 out:   (3, 4) 01.03.2024 08:10:00 - 01.03.2024 08:12:00 middle
@@ -39,60 +41,88 @@ out:   (0, 10) 31.12.2023 23:50:00 - 31.12.2023 23:55:00 start
 out:   (3, 4) 01.01.2024 00:10:00 - 01.01.2024 00:11:00 middle
 out:   (6, 8) 01.01.2024 00:20:00 - 01.01.2024 00:21:00 middle
 out:   (0, 0) 01.01.2024 00:40:00 - 01.01.2024 00:40:01 end
+out: >
 code: 0
 
 name: routes max
 args: tests/data/task6_p3.txt tests/data/task6_p1.txt tests/data/task6_p4.txt tests/data/task6_p2.txt
 input: routes max
-out: routes max: C3, 3 routes
+out: Commands: routes max|min, path max|min, route max|min, stop max|min, idle max,
+out:           list, help, exit
+out: > routes max: C3, 3 routes
+out: >
 code: 0
 
 name: routes min
 args: tests/data/task6_p3.txt tests/data/task6_p1.txt tests/data/task6_p4.txt tests/data/task6_p2.txt
 input: routes min
-out: routes min: B2, 1 routes
+out: Commands: routes max|min, path max|min, route max|min, stop max|min, idle max,
+out:           list, help, exit
+out: > routes min: B2, 1 routes
+out: >
 code: 0
 
 name: path max
 args: tests/data/task6_p3.txt tests/data/task6_p1.txt tests/data/task6_p4.txt tests/data/task6_p2.txt
 input: path max
-out: path max: D4, length 21.71
+out: Commands: routes max|min, path max|min, route max|min, stop max|min, idle max,
+out:           list, help, exit
+out: > path max: D4, length 21.71
+out: >
 code: 0
 
 name: path min
 args: tests/data/task6_p3.txt tests/data/task6_p1.txt tests/data/task6_p4.txt tests/data/task6_p2.txt
 input: path min
-out: path min: B2, length 10.00
+out: Commands: routes max|min, path max|min, route max|min, stop max|min, idle max,
+out:           list, help, exit
+out: > path min: B2, length 10.00
+out: >
 code: 0
 
 name: route max
 args: tests/data/task6_p3.txt tests/data/task6_p1.txt tests/data/task6_p4.txt tests/data/task6_p2.txt
 input: route max
-out: route max: D4, length 21.71
+out: Commands: routes max|min, path max|min, route max|min, stop max|min, idle max,
+out:           list, help, exit
+out: > route max: D4, length 21.71
+out: >
 code: 0
 
 name: route min
 args: tests/data/task6_p3.txt tests/data/task6_p1.txt tests/data/task6_p4.txt tests/data/task6_p2.txt
 input: route min
-out: route min: C3, length 5.00
+out: Commands: routes max|min, path max|min, route max|min, stop max|min, idle max,
+out:           list, help, exit
+out: > route min: C3, length 5.00
+out: >
 code: 0
 
 name: stop max
 args: tests/data/task6_p3.txt tests/data/task6_p1.txt tests/data/task6_p4.txt tests/data/task6_p2.txt
 input: stop max
-out: stop max: B2, 0:30:00
+out: Commands: routes max|min, path max|min, route max|min, stop max|min, idle max,
+out:           list, help, exit
+out: > stop max: B2, 0:30:00
+out: >
 code: 0
 
 name: stop min
 args: tests/data/task6_p3.txt tests/data/task6_p1.txt tests/data/task6_p4.txt tests/data/task6_p2.txt
 input: stop min
-out: stop min: C3, 0:00:00
+out: Commands: routes max|min, path max|min, route max|min, stop max|min, idle max,
+out:           list, help, exit
+out: > stop min: C3, 0:00:00
+out: >
 code: 0
 
 name: idle max
 args: tests/data/task6_p3.txt tests/data/task6_p1.txt tests/data/task6_p4.txt tests/data/task6_p2.txt
 input: idle max
-out: idle max: B2, 0:30:10
+out: Commands: routes max|min, path max|min, route max|min, stop max|min, idle max,
+out:           list, help, exit
+out: > idle max: B2, 0:30:10
+out: >
 code: 0
 
 name: все вопросы подряд
@@ -102,9 +132,12 @@ input: path max
 input: idle max
 input: exit
 input: routes min
-out: routes max: C3, 3 routes
-out: path max: D4, length 21.71
-out: idle max: B2, 0:30:10
+out: Commands: routes max|min, path max|min, route max|min, stop max|min, idle max,
+out:           list, help, exit
+out: > routes max: C3, 3 routes
+out: > path max: D4, length 21.71
+out: > idle max: B2, 0:30:10
+out: >
 code: 0
 
 name: help и ошибки команд
@@ -119,6 +152,9 @@ input: path max now
 input: list all
 out: Commands: routes max|min, path max|min, route max|min, stop max|min, idle max,
 out:           list, help, exit
+out: > Commands: routes max|min, path max|min, route max|min, stop max|min, idle max,
+out:           list, help, exit
+out: > > > > > > > >
 err: Error: unknown command 'foo' (type help)
 err: Error: use: routes max or routes min
 err: Error: use: routes max or routes min
@@ -191,7 +227,10 @@ name: только координаты: маршрутов нет
 args: tests/data/task6_coords_only.txt
 input: list
 input: routes max
-out: Routes: 0
+out: Commands: routes max|min, path max|min, route max|min, stop max|min, idle max,
+out:           list, help, exit
+out: > Routes: 0
+out: > >
 err: Error: there are no routes
 code: 0
 

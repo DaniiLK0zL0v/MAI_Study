@@ -182,6 +182,12 @@ args: tests/data/task8_bad20.txt
 err: Error: line 1: Add: the degree is too big
 code: 1
 
+name: ошибка: деление LLONG_MIN * x на -1 (переполнение без падения)
+args: tests/data/task8_llong_min_div.txt
+out: Sub: -9223372036854775808x
+err: Error: line 2: Div: a coefficient of the result is too big
+code: 1
+
 name: нет аргументов
 err: Usage: lab3_task8 <instructions file>
 code: 1

@@ -22,14 +22,16 @@ input: shortest
 input: depth
 input: tree
 input: list
-out: 'the': 3
-out: 'The': 2
-out: 'horse': 0
-out: Top 3:
+out: Commands: count <word>, top <n>, longest, shortest, depth, save <file>, load <file>,
+out:           tree, list, help, exit
+out: > 'the': 3
+out: > 'The': 2
+out: > 'horse': 0
+out: > Top 3:
 out: 1. 'the' 3
 out: 2. 'The' 2
 out: 3. 'a' 2
-out: Top 12:
+out: > Top 12:
 out: 1. 'the' 3
 out: 2. 'The' 2
 out: 3. 'a' 2
@@ -42,10 +44,10 @@ out: 9. 'bird' 1
 out: 10. 'end' 1
 out: 11. 'log' 1
 out: 12. 'mat' 1
-out: Longest: 'bird' (4 chars)
-out: Shortest: 'A' (1 chars)
-out: Depth: 8
-out: 'The' 2
+out: > Longest: 'bird' (4 chars)
+out: > Shortest: 'A' (1 chars)
+out: > Depth: 8
+out: > 'The' 2
 out:   L: 'A' 1
 out:   R: 'cat' 2
 out:     L: 'a' 2
@@ -57,7 +59,7 @@ out:           L: 'dog' 2
 out:             R: 'log' 1
 out:               L: 'end' 1
 out:       R: 'the' 3
-out: Words: 12
+out: > Words: 12
 out: 'A' 1
 out: 'The' 2
 out: 'a' 2
@@ -70,6 +72,7 @@ out: 'mat' 1
 out: 'on' 2
 out: 'sat' 2
 out: 'the' 3
+out: >
 code: 0
 
 name: пробел не сепаратор: слово с пробелом
@@ -78,19 +81,25 @@ input: count new york
 input: count york
 input: list
 input: longest
-out: 'new york': 2
-out: 'york': 0
-out: Words: 3
+out: Commands: count <word>, top <n>, longest, shortest, depth, save <file>, load <file>,
+out:           tree, list, help, exit
+out: > 'new york': 2
+out: > 'york': 0
+out: > Words: 3
 out: 'London' 2
 out: 'new york' 2
 out: 'san francisco' 1
-out: Longest: 'san francisco' (13 chars)
+out: > Longest: 'san francisco' (13 chars)
+out: >
 code: 0
 
 name: save: форма дерева в файле (прямой обход, '-' - пустое место)
 args: tests/data/task9_text.txt \s , . ! ; \t
 input: save tests/data/res9.txt
-out: Saved 12 nodes to 'tests/data/res9.txt'
+out: Commands: count <word>, top <n>, longest, shortest, depth, save <file>, load <file>,
+out:           tree, list, help, exit
+out: > Saved 12 nodes to 'tests/data/res9.txt'
+out: >
 code: 0
 file: tests/data/res9.txt
 fout: + 2 3 The
@@ -125,22 +134,28 @@ input: load tests/data/task9_tree.txt
 input: tree
 input: top 2
 input: depth
-out: Loaded 4 words, depth 3
-out: 'm' 2
+out: Commands: count <word>, top <n>, longest, shortest, depth, save <file>, load <file>,
+out:           tree, list, help, exit
+out: > Loaded 4 words, depth 3
+out: > 'm' 2
 out:   L: 'c' 1
 out:     R: 'e' 5
 out:   R: 'xy' 1
-out: Top 2:
+out: > Top 2:
 out: 1. 'e' 5
 out: 2. 'm' 2
-out: Depth: 3
+out: > Depth: 3
+out: >
 code: 0
 
 name: load: испорченный файл task9_bad_tree1.txt - старое дерево остается
 args: tests/data/task9_text.txt \s , . ! ; \t
 input: load tests/data/task9_bad_tree1.txt
 input: depth
-out: Depth: 8
+out: Commands: count <word>, top <n>, longest, shortest, depth, save <file>, load <file>,
+out:           tree, list, help, exit
+out: > > Depth: 8
+out: >
 err: Error: file 'tests/data/task9_bad_tree1.txt' is not a saved tree
 code: 0
 
@@ -148,7 +163,10 @@ name: load: испорченный файл task9_bad_tree2.txt - старое �
 args: tests/data/task9_text.txt \s , . ! ; \t
 input: load tests/data/task9_bad_tree2.txt
 input: depth
-out: Depth: 8
+out: Commands: count <word>, top <n>, longest, shortest, depth, save <file>, load <file>,
+out:           tree, list, help, exit
+out: > > Depth: 8
+out: >
 err: Error: file 'tests/data/task9_bad_tree2.txt' is not a saved tree
 code: 0
 
@@ -156,7 +174,10 @@ name: load: испорченный файл task9_bad_tree3.txt - старое �
 args: tests/data/task9_text.txt \s , . ! ; \t
 input: load tests/data/task9_bad_tree3.txt
 input: depth
-out: Depth: 8
+out: Commands: count <word>, top <n>, longest, shortest, depth, save <file>, load <file>,
+out:           tree, list, help, exit
+out: > > Depth: 8
+out: >
 err: Error: file 'tests/data/task9_bad_tree3.txt' is not a saved tree
 code: 0
 
@@ -164,7 +185,10 @@ name: load: испорченный файл task9_bad_tree4.txt - старое �
 args: tests/data/task9_text.txt \s , . ! ; \t
 input: load tests/data/task9_bad_tree4.txt
 input: depth
-out: Depth: 8
+out: Commands: count <word>, top <n>, longest, shortest, depth, save <file>, load <file>,
+out:           tree, list, help, exit
+out: > > Depth: 8
+out: >
 err: Error: file 'tests/data/task9_bad_tree4.txt' is not a saved tree
 code: 0
 
@@ -172,7 +196,10 @@ name: load: испорченный файл task9_bad_tree5.txt - старое �
 args: tests/data/task9_text.txt \s , . ! ; \t
 input: load tests/data/task9_bad_tree5.txt
 input: depth
-out: Depth: 8
+out: Commands: count <word>, top <n>, longest, shortest, depth, save <file>, load <file>,
+out:           tree, list, help, exit
+out: > > Depth: 8
+out: >
 err: Error: the tree in file 'tests/data/task9_bad_tree5.txt' is not a search tree
 code: 0
 
@@ -184,12 +211,15 @@ input: save tests/data/res9.txt
 input: load tests/data/res9.txt
 input: depth
 input: count w19999
-out: Depth: 20000
-out: Longest: 'w00000' (6 chars)
-out: Saved 20000 nodes to 'tests/data/res9.txt'
-out: Loaded 20000 words, depth 20000
-out: Depth: 20000
-out: 'w19999': 1
+out: Commands: count <word>, top <n>, longest, shortest, depth, save <file>, load <file>,
+out:           tree, list, help, exit
+out: > Depth: 20000
+out: > Longest: 'w00000' (6 chars)
+out: > Saved 20000 nodes to 'tests/data/res9.txt'
+out: > Loaded 20000 words, depth 20000
+out: > Depth: 20000
+out: > 'w19999': 1
+out: >
 code: 0
 
 name: текст без слов
@@ -201,11 +231,14 @@ input: top 2
 input: longest
 input: shortest
 input: count a
-out: Depth: 0
-out: (empty tree)
-out: Words: 0
-out: Top 0:
-out: 'a': 0
+out: Commands: count <word>, top <n>, longest, shortest, depth, save <file>, load <file>,
+out:           tree, list, help, exit
+out: > Depth: 0
+out: > (empty tree)
+out: > Words: 0
+out: > Top 0:
+out: > > > 'a': 0
+out: >
 err: Error: there are no words
 err: Error: there are no words
 code: 0
@@ -229,6 +262,9 @@ input: exit
 input: depth
 out: Commands: count <word>, top <n>, longest, shortest, depth, save <file>, load <file>,
 out:           tree, list, help, exit
+out: > > > > > > > > > > > > > Commands: count <word>, top <n>, longest, shortest, depth, save <file>, load <file>,
+out:           tree, list, help, exit
+out: >
 err: Error: unknown command 'foo' (type help)
 err: Error: command 'count' needs an argument
 err: Error: command 'top' needs an argument

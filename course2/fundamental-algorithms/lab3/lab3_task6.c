@@ -20,20 +20,13 @@
  * Длина маршрута - сумма расстояний между соседними остановками (по координатам пунктов, по прямой).
  * Если подходит несколько - берется первый по номеру (номера упорядочены по алфавиту).
  */
-#define _POSIX_C_SOURCE 200809L   /* isatty, fileno - функции POSIX */
-
 #include <stdio.h>
 #include <stdlib.h>   /* malloc, realloc, free, strtod */
 #include <string.h>   /* strcmp, memcpy */
 #include <limits.h>   /* LLONG_MAX */
 #include <stdint.h>   /* SIZE_MAX */
 #include <ctype.h>    /* isspace */
-#include <math.h>     /* sqrt, fabs */
-#ifdef _WIN32
-#include <io.h>       /* _isatty, _fileno */
-#else
-#include <unistd.h>   /* isatty, fileno */
-#endif
+#include <math.h>     /* hypot, fabs, isfinite */
 
 #define TIME_TEXT_SIZE 20   /* "dd.MM.yyyy hh:mm:ss" + '\0' */
 #define EPS 1e-9            /* точность сравнения длин путей (передается в функции параметром) */
@@ -258,7 +251,7 @@ status_code parse_double(const char *str, double *value) {
     }
     double result = strtod(str, NULL);
     /* слишком большое число strtod превращает в бесконечность - такое не подходит */
-    if (!(result <= 1e300 && result >= -1e300)) {
+    if (!isfinite(result)) {
         return INVALID_VALUE;
     }
     *value = result;
@@ -331,30 +324,6 @@ status_code read_line(FILE *in, char **line) {
     }
     buf[length] = '\0';
     *line = buf;
-    return OK;
-}
-
-/* Пропустить метку BOM (EF BB BF) в начале файла - ее пишет Блокнот */
-status_code skip_bom(FILE *in) {
-    if (in == NULL) {
-        return INVALID_ARGS;
-    }
-    int c = fgetc(in);
-    if (c != 0xEF) {
-        if (c != EOF) {
-            ungetc(c, in);
-        }
-        return OK;
-    }
-    c = fgetc(in);
-    if (c == 0xBB) {
-        c = fgetc(in);
-        if (c != 0xBF && c != EOF) {
-            ungetc(c, in);
-        }
-    } else if (c != EOF) {
-        ungetc(c, in);
-    }
     return OK;
 }
 
@@ -456,7 +425,6 @@ status_code read_stop_file(FILE *in, vehicle_node **vehicles, size_t *line_numbe
         return INVALID_ARGS;
     }
     *line_number = 0;
-    skip_bom(in);
     int have_coordinates = 0;
     double x = 0.0;
     double y = 0.0;
@@ -592,7 +560,10 @@ status_code route_length(const route_node *route, double *length) {
     for (const stop_node *s = route->stops; s != NULL && s->next != NULL; s = s->next) {
         double dx = s->next->x - s->x;
         double dy = s->next->y - s->y;
-        total += sqrt(dx * dx + dy * dy);
+        total += hypot(dx, dy);   /* hypot не переполняется на больших координатах */
+        if (!isfinite(total)) {
+            return INVALID_VALUE;
+        }
     }
     *length = total;
     return OK;
@@ -604,7 +575,7 @@ status_code route_length(const route_node *route, double *length) {
  * eps - точность сравнения длин (самый длинный / короткий маршрут транспорта).
  */
 status_code collect_stats(const route_node *routes, const double eps, vehicle_stats **stats, size_t *count) {
-    if (stats == NULL || count == NULL || eps <= 0) {
+    if (stats == NULL || count == NULL || !(eps > 0)) {
         return INVALID_ARGS;
     }
     *stats = NULL;
@@ -698,7 +669,7 @@ status_code stat_value(const vehicle_stats *v, const question q, const int want_
  */
 status_code answer_question(const route_node *routes, const question q, const int want_max, const double eps,
                             const char **vehicle, double *value) {
-    if (vehicle == NULL || value == NULL || eps <= 0) {
+    if (vehicle == NULL || value == NULL || !(eps > 0)) {
         return INVALID_ARGS;
     }
     vehicle_stats *stats = NULL;
@@ -910,21 +881,12 @@ int main(int argc, char *argv[]) {
     }
 
     /* 3) диалог */
-#ifdef _WIN32
-    int interactive = _isatty(_fileno(stdin));
-#else
-    int interactive = isatty(fileno(stdin));
-#endif
-    if (interactive) {
-        print_help(stdout);
-    }
+    print_help(stdout);
     int result = 0;
     int finish = 0;
     while (!finish) {
-        if (interactive) {
-            printf("> ");
-            fflush(stdout);
-        }
+        printf("> ");
+        fflush(stdout);
         char *line = NULL;
         sc = read_line(stdin, &line);
         if (sc == END_OF_INPUT) {

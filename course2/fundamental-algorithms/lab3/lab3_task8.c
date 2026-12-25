@@ -245,13 +245,13 @@ status_code poly_divide(const polynomial *a, const polynomial *b, polynomial *qu
     const term *lead = b->head;
     while (sc == OK && remainder->head != NULL && remainder->head->degree >= lead->degree) {
         long long top = remainder->head->coefficient;
-        if (top % lead->coefficient != 0) {
-            sc = NOT_DIVISIBLE;
-            break;
-        }
-        /* LLONG_MIN / -1 не помещается в long long */
+        /* LLONG_MIN / -1 и LLONG_MIN % -1 не определены (переполнение) - проверяем до % */
         if (top == LLONG_MIN && lead->coefficient == -1) {
             sc = OVERFLOW_ERROR;
+            break;
+        }
+        if (top % lead->coefficient != 0) {
+            sc = NOT_DIVISIBLE;
             break;
         }
         long long c = top / lead->coefficient;
@@ -454,8 +454,8 @@ status_code skip_spaces(const char *text, size_t *pos) {
 
 /*
  * Разобрать запись многочлена: члены через + и -, член - [коэффициент][x[^степень]].
- * Пробелы между частями допускаются ("2 x ^ 3" - нет: число и x можно разделять,
- * но цифры одного числа - нет). Одинаковые степени складываются.
+ * Пробелы между частями допускаются (например, "2 x ^ 3"), но цифры одного числа
+ * разрывать пробелом нельзя. Одинаковые степени складываются.
  */
 status_code parse_polynomial(const char *text, polynomial *p) {
     if (text == NULL || p == NULL) {
@@ -799,8 +799,15 @@ status_code execute(const instruction *ins, polynomial *accumulator, const char 
     polynomial first;
     status_code sc = use_accumulator ? poly_copy(accumulator, &first) : parse_polynomial(ins->args[0], &first);
     if (sc != OK) {
-        *problem = sc == SYNTAX_ERROR ? "wrong polynomial" : (sc == DEGREE_TOO_BIG ? "the degree is too big"
-                                                               : "a coefficient is too big");
+        if (sc == SYNTAX_ERROR) {
+            *problem = "wrong polynomial";
+        } else if (sc == DEGREE_TOO_BIG) {
+            *problem = "the degree is too big";
+        } else if (sc == ALLOC_ERROR) {
+            *problem = "not enough memory";
+        } else {
+            *problem = "a coefficient is too big";
+        }
         return sc;
     }
     size_t second_index = use_accumulator ? 0 : 1;
@@ -831,8 +838,15 @@ status_code execute(const instruction *ins, polynomial *accumulator, const char 
         polynomial second;
         sc = parse_polynomial(ins->args[second_index], &second);
         if (sc != OK) {
-            *problem = sc == SYNTAX_ERROR ? "wrong polynomial" : (sc == DEGREE_TOO_BIG ? "the degree is too big"
-                                                                   : "a coefficient is too big");
+            if (sc == SYNTAX_ERROR) {
+                *problem = "wrong polynomial";
+            } else if (sc == DEGREE_TOO_BIG) {
+                *problem = "the degree is too big";
+            } else if (sc == ALLOC_ERROR) {
+                *problem = "not enough memory";
+            } else {
+                *problem = "a coefficient is too big";
+            }
             poly_clear(&first);
             return sc;
         }
@@ -860,19 +874,19 @@ status_code execute(const instruction *ins, polynomial *accumulator, const char 
     poly_clear(&first);
     if (sc != OK) {
         switch (sc) {
-            case DIVISION_BY_ZERO:
+            case DIVISION_BY_ZERO:   /* деление или остаток на нулевой многочлен */
                 *problem = "division by the zero polynomial";
                 break;
-            case NOT_DIVISIBLE:
+            case NOT_DIVISIBLE:   /* старший коэффициент не делится нацело */
                 *problem = "the division is not exact in whole numbers (a leading coefficient is not divisible)";
                 break;
-            case DEGREE_TOO_BIG:
+            case DEGREE_TOO_BIG:   /* степень результата больше MAX_DEGREE */
                 *problem = "the degree of the result is too big";
                 break;
-            case OVERFLOW_ERROR:
+            case OVERFLOW_ERROR:   /* коэффициент вышел за границы long long */
                 *problem = "a coefficient of the result is too big";
                 break;
-            default:
+            default:   /* ALLOC_ERROR */
                 *problem = "not enough memory";
                 break;
         }
@@ -887,6 +901,7 @@ status_code execute(const instruction *ins, polynomial *accumulator, const char 
 }
 
 int main(int argc, char *argv[]) {
+    /* 1) проверка аргументов и чтение всего файла инструкций */
     if (argc != 2) {
         fprintf(stderr, "Usage: lab3_task8 <instructions file>\n");
         return 1;
@@ -904,11 +919,8 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
+    /* 2) разбор и выполнение инструкций; начальный сумматор равен 0 */
     reader r = {text, 0, 1, NULL};
-    /* метка BOM (EF BB BF) в начале файла из Блокнота - пропускаем */
-    if ((unsigned char)text[0] == 0xEF && (unsigned char)text[1] == 0xBB && (unsigned char)text[2] == 0xBF) {
-        r.pos = 3;
-    }
     polynomial accumulator;
     poly_init(&accumulator);
     int result = 0;
@@ -936,6 +948,7 @@ int main(int argc, char *argv[]) {
         }
         instruction_clear(&ins);
     }
+    /* 3) освобождение сумматора и текста файла */
     poly_clear(&accumulator);
     free(text);
     return result;

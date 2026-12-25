@@ -51,25 +51,34 @@ typedef struct tree_node {
     struct tree_node *next_sibling;
 } tree_node;
 
-/* Стек указателей в динамической памяти */
+/* Стек узлов (для разбора выражения без рекурсии) */
 typedef struct {
-    void **items;
+    tree_node **items;
     size_t count;
     size_t capacity;
-} pointer_stack;
+} node_stack;
 
-/* ===================== стек ===================== */
+/* Стек узлов и их глубин (для печати дерева без рекурсии) */
+typedef struct {
+    const tree_node **nodes;
+    size_t *depths;
+    size_t count;
+    size_t capacity;
+} print_stack;
 
-status_code stack_push(pointer_stack *s, void *item) {
+/* ===================== стеки ===================== */
+
+/* Положить узел в стек открытых скобок */
+status_code node_stack_push(node_stack *s, tree_node *item) {
     if (s == NULL) {
         return INVALID_ARGS;
     }
     if (s->count == s->capacity) {
         size_t new_capacity = s->capacity == 0 ? 16 : s->capacity * 2;
-        if (new_capacity > SIZE_MAX / sizeof(void *)) {
+        if (new_capacity > SIZE_MAX / sizeof(tree_node *)) {
             return ALLOC_ERROR;
         }
-        void **tmp = (void **)realloc(s->items, new_capacity * sizeof(void *));
+        tree_node **tmp = (tree_node **)realloc(s->items, new_capacity * sizeof(tree_node *));
         if (tmp == NULL) {
             return ALLOC_ERROR;
         }
@@ -81,7 +90,8 @@ status_code stack_push(pointer_stack *s, void *item) {
     return OK;
 }
 
-status_code stack_free(pointer_stack *s) {
+/* Освободить память стека открытых скобок */
+status_code node_stack_free(node_stack *s) {
     if (s == NULL) {
         return INVALID_ARGS;
     }
@@ -92,34 +102,71 @@ status_code stack_free(pointer_stack *s) {
     return OK;
 }
 
+/* Положить узел и его глубину в стек печати */
+status_code print_stack_push(print_stack *s, const tree_node *node, const size_t depth) {
+    if (s == NULL) {
+        return INVALID_ARGS;
+    }
+    if (s->count == s->capacity) {
+        size_t new_capacity = s->capacity == 0 ? 16 : s->capacity * 2;
+        if (new_capacity > SIZE_MAX / sizeof(const tree_node *) || new_capacity > SIZE_MAX / sizeof(size_t)) {
+            return ALLOC_ERROR;
+        }
+        const tree_node **new_nodes = (const tree_node **)realloc(s->nodes, new_capacity * sizeof(const tree_node *));
+        if (new_nodes == NULL) {
+            return ALLOC_ERROR;
+        }
+        s->nodes = new_nodes;
+        size_t *new_depths = (size_t *)realloc(s->depths, new_capacity * sizeof(size_t));
+        if (new_depths == NULL) {
+            return ALLOC_ERROR;
+        }
+        s->depths = new_depths;
+        s->capacity = new_capacity;
+    }
+    s->nodes[s->count] = node;
+    s->depths[s->count] = depth;
+    s->count++;
+    return OK;
+}
+
+/* Освободить память стека печати */
+status_code print_stack_free(print_stack *s) {
+    if (s == NULL) {
+        return INVALID_ARGS;
+    }
+    free(s->nodes);
+    free(s->depths);
+    s->nodes = NULL;
+    s->depths = NULL;
+    s->count = 0;
+    s->capacity = 0;
+    return OK;
+}
+
 /* ===================== дерево ===================== */
 
 /*
- * Освободить дерево без рекурсии: стек узлов; у каждого узла в стек кладем первого ребенка
- * и следующего брата, сам узел освобождаем.
+ * Освободить дерево без рекурсии и без дополнительной памяти (как в задании 9):
+ * если у текущего узла есть ребенок, "поворачиваем" его вверх (first_child -> next_sibling),
+ * иначе удаляем текущий узел и переходим к следующему брату.
  */
 status_code tree_free(tree_node *root) {
-    if (root == NULL) {
-        return OK;
-    }
-    pointer_stack stack = {NULL, 0, 0};
-    status_code sc = stack_push(&stack, root);
-    while (sc == OK && stack.count > 0) {
-        stack.count--;
-        tree_node *node = (tree_node *)stack.items[stack.count];
+    tree_node *node = root;
+    while (node != NULL) {
         if (node->first_child != NULL) {
-            sc = stack_push(&stack, node->first_child);
+            tree_node *child = node->first_child;
+            node->first_child = child->next_sibling;
+            child->next_sibling = node;
+            node = child;
+        } else {
+            tree_node *next = node->next_sibling;
+            free(node->name);
+            free(node);
+            node = next;
         }
-        if (sc == OK && node->next_sibling != NULL) {
-            sc = stack_push(&stack, node->next_sibling);
-        }
-        free(node->name);
-        free(node);
     }
-    /* нехватка памяти для стека - редкость; тогда часть узлов не освободится, но программа
-       все равно сразу завершится с ошибкой */
-    stack_free(&stack);
-    return sc;
+    return OK;
 }
 
 /* Новый узел с именем text[from..to) */
@@ -168,7 +215,7 @@ status_code parse_expression(const char *text, tree_node **root, const char **pr
         return INVALID_ARGS;
     }
     *root = NULL;
-    pointer_stack open = {NULL, 0, 0};
+    node_stack open = {NULL, 0, 0};
     tree_node *last = NULL;     /* последний прочитанный узел */
     int expect_name = 1;        /* сейчас должно быть имя */
     size_t pos = 0;
@@ -210,7 +257,7 @@ status_code parse_expression(const char *text, tree_node **root, const char **pr
                 *root = node;
             } else {
                 /* ребенок верхнего открытого узла - в конец списка детей */
-                tree_node *parent = (tree_node *)open.items[open.count - 1];
+                tree_node *parent = open.items[open.count - 1];
                 if (parent->last_child == NULL) {
                     parent->first_child = node;
                 } else {
@@ -229,7 +276,7 @@ status_code parse_expression(const char *text, tree_node **root, const char **pr
                 sc = SYNTAX_ERROR;
                 break;
             }
-            sc = stack_push(&open, last);
+            sc = node_stack_push(&open, last);
             expect_name = 1;
         } else if (c == ',') {
             if (open.count == 0) {
@@ -245,7 +292,7 @@ status_code parse_expression(const char *text, tree_node **root, const char **pr
                 break;
             }
             open.count--;
-            last = (tree_node *)open.items[open.count];   /* после ')' может быть только , ) или конец */
+            last = open.items[open.count];   /* после ')' может быть только , ) или конец */
         } else {
             *problem = open.count == 0 ? "only one root is allowed (',' or brackets expected)"
                                        : "',' or ')' expected between names";
@@ -264,7 +311,7 @@ status_code parse_expression(const char *text, tree_node **root, const char **pr
         *problem = "')' expected: a bracket is not closed";
         sc = SYNTAX_ERROR;
     }
-    stack_free(&open);
+    node_stack_free(&open);
     if (sc != OK) {
         tree_free(*root);
         *root = NULL;
@@ -281,30 +328,14 @@ status_code tree_print(FILE *out, const tree_node *root) {
     if (out == NULL || root == NULL) {
         return INVALID_ARGS;
     }
-    pointer_stack nodes = {NULL, 0, 0};
-    /* глубины узлов стека - отдельный массив той же длины: depths[i] - глубина nodes.items[i] */
-    size_t *depths = NULL;
-    size_t depths_size = 0;
+    print_stack stack = {NULL, NULL, 0, 0};
     unsigned char *is_last = NULL;
     size_t last_size = 0;
-    status_code sc = stack_push(&nodes, (void *)root);
-    while (sc == OK && nodes.count > 0) {
-        /* массив глубин - не короче стека узлов */
-        if (depths_size < nodes.capacity) {
-            size_t *tmp = (size_t *)realloc(depths, nodes.capacity * sizeof(size_t));
-            if (tmp == NULL) {
-                sc = ALLOC_ERROR;
-                break;
-            }
-            if (depths_size == 0) {
-                tmp[0] = 0;   /* корень - глубина 0 */
-            }
-            depths = tmp;
-            depths_size = nodes.capacity;
-        }
-        nodes.count--;
-        const tree_node *node = (const tree_node *)nodes.items[nodes.count];
-        size_t depth = depths[nodes.count];
+    status_code sc = print_stack_push(&stack, root, 0);
+    while (sc == OK && stack.count > 0) {
+        stack.count--;
+        const tree_node *node = stack.nodes[stack.count];
+        size_t depth = stack.depths[stack.count];
         /* запомнить, последний ли узел на своем уровне */
         if (depth >= last_size) {
             size_t new_size = last_size == 0 ? 16 : last_size * 2;
@@ -327,34 +358,19 @@ status_code tree_print(FILE *out, const tree_node *root) {
             fputs(is_last[depth] ? "`-- " : "+-- ", out);
         }
         fprintf(out, "%s\n", node->name);
-        /* дети в стек: сначала собрать их, потом положить с последнего - первый выйдет первым */
-        size_t first_index = nodes.count;
+        /* дети в стек: сначала собрать их, потом развернуть - чтобы первый ребенок вышел первым */
+        size_t first_index = stack.count;
         for (const tree_node *child = node->first_child; child != NULL && sc == OK; child = child->next_sibling) {
-            sc = stack_push(&nodes, (void *)child);
-            /* стек мог вырасти - массив глубин тоже */
-            if (sc == OK && depths_size < nodes.capacity) {
-                size_t *tmp = (size_t *)realloc(depths, nodes.capacity * sizeof(size_t));
-                if (tmp == NULL) {
-                    sc = ALLOC_ERROR;
-                } else {
-                    depths = tmp;
-                    depths_size = nodes.capacity;
-                }
-            }
-            if (sc == OK) {
-                depths[nodes.count - 1] = depth + 1;
-            }
+            sc = print_stack_push(&stack, child, depth + 1);
         }
-        /* развернуть добавленный кусок стека (детей) - чтобы первый ребенок оказался сверху */
-        for (size_t i = first_index, j = nodes.count; sc == OK && i + 1 < j; i++, j--) {
-            void *tmp = nodes.items[i];
-            nodes.items[i] = nodes.items[j - 1];
-            nodes.items[j - 1] = tmp;
+        for (size_t i = first_index, j = stack.count; sc == OK && i + 1 < j; i++, j--) {
+            const tree_node *tmp = stack.nodes[i];
+            stack.nodes[i] = stack.nodes[j - 1];
+            stack.nodes[j - 1] = tmp;
             /* глубины у всех детей одинаковые - их менять не нужно */
         }
     }
-    stack_free(&nodes);
-    free(depths);
+    print_stack_free(&stack);
     free(is_last);
     return sc;
 }
@@ -512,12 +528,7 @@ int main(int argc, char *argv[]) {
             break;
         }
         line_number++;
-        /* метка BOM в начале файла из Блокнота - пропускаем */
         char *text = line;
-        if (line_number == 1 && (unsigned char)text[0] == 0xEF && (unsigned char)text[1] == 0xBB
-            && (unsigned char)text[2] == 0xBF) {
-            text += 3;
-        }
         int blank = 0;
         is_blank(text, &blank);
         if (!blank) {
@@ -545,7 +556,8 @@ int main(int argc, char *argv[]) {
         free(line);
     }
     fclose(in);
-    if (fclose(out) != 0 && result == 0) {
+    int write_err = ferror(out);
+    if ((fclose(out) != 0 || write_err) && result == 0) {
         fprintf(stderr, "Error: can not write file '%s'\n", argv[2]);
         result = 1;
     }

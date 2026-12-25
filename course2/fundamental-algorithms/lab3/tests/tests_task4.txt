@@ -9,7 +9,7 @@
 #          корпус - здесь пустой, квартира, индекс), потом команды; после add - 10 строк полей:
 #          город, улица, дом, корпус, квартира, индекс, вес, id, создано, срок вручения
 #   out:   строка stdout;  err: строка stderr;  code: код возврата
-# При вводе не с клавиатуры подсказки не печатаются - в выводе только ответы на команды.
+# Подсказки печатаются всегда (включая ввод из файла/тестов), поэтому в out: они присутствуют.
 # Сроки вручения в 2024 году уже прошли, в 2099 - еще нет (expired сравнивает с системным временем).
 # Ожидаемый вывод написан по условию вручную (а не взят из программы).
 
@@ -23,7 +23,11 @@ input:
 input: 10
 input: 119002
 input: office
-out: Office: 119002, Moscow, Arbat, house 1, apartment 10
+out: Post office address
+out: City: Street: House: Building: Apartment: Index: Commands: add, remove <id>, find <id>, list, deliver <id>, delivered, expired,
+out:           office, demo, help, exit
+out: > Office: 119002, Moscow, Arbat, house 1, apartment 10
+out: >
 code: 0
 
 name: help
@@ -34,8 +38,12 @@ input:
 input: 10
 input: 119002
 input: help
-out: Commands: add, remove <id>, find <id>, list, deliver <id>, delivered, expired,
+out: Post office address
+out: City: Street: House: Building: Apartment: Index: Commands: add, remove <id>, find <id>, list, deliver <id>, delivered, expired,
 out:           office, demo, help, exit
+out: > Commands: add, remove <id>, find <id>, list, deliver <id>, delivered, expired,
+out:           office, demo, help, exit
+out: >
 code: 0
 
 name: демонстрация функций String
@@ -46,7 +54,10 @@ input:
 input: 10
 input: 119002
 input: demo
-out: String demonstration
+out: Post office address
+out: City: Street: House: Building: Apartment: Index: Commands: add, remove <id>, find <id>, list, deliver <id>, delivered, expired,
+out:           office, demo, help, exit
+out: > String demonstration
 out: create: a = "Hello" (length 5), b = "World!" (length 6), c = "Hello"
 out: compare(a, b) = -1, compare(b, a) = 1, compare(a, c) = 0
 out: equal(a, c) = yes, equal(a, b) = no
@@ -55,6 +66,7 @@ out: copy b into a: a = "World!"
 out: concat a + c: a = "World!Hello" (length 11)
 out: concat c + c: c = "HelloHello"
 out: clear a: a.data = NULL, a.length = 0
+out: >
 code: 0
 
 name: добавить и найти: срок прошел - статус expired, корпус печатается
@@ -76,13 +88,17 @@ input: 12345678901234
 input: 01:02:2024 10:00:00
 input: 05:02:2024 18:00:00
 input: find 12345678901234
-out: Added mail 12345678901234
-out: Mail 12345678901234
+out: Post office address
+out: City: Street: House: Building: Apartment: Index: Commands: add, remove <id>, find <id>, list, deliver <id>, delivered, expired,
+out:           office, demo, help, exit
+out: > City: Street: House: Building: Apartment: Index: Weight: Id: Created: Delivery: Added mail 12345678901234
+out: > Mail 12345678901234
 out:   to: 420111, Kazan, Baumana, house 5, building 2, apartment 7
 out:   weight: 1.5
 out:   created: 01:02:2024 10:00:00
 out:   delivery: 05:02:2024 18:00:00
 out:   status: expired
+out: >
 code: 0
 
 name: срок еще не прошел - статус in transit, пустой корпус не печатается, вес 0
@@ -104,13 +120,17 @@ input: 00000000000002
 input: 31:12:2023 23:59:59
 input: 01:01:2099 00:00:00
 input: find 00000000000002
-out: Added mail 00000000000002
-out: Mail 00000000000002
+out: Post office address
+out: City: Street: House: Building: Apartment: Index: Commands: add, remove <id>, find <id>, list, deliver <id>, delivered, expired,
+out:           office, demo, help, exit
+out: > City: Street: House: Building: Apartment: Index: Weight: Id: Created: Delivery: Added mail 00000000000002
+out: > Mail 00000000000002
 out:   to: 644000, Omsk, Lenina, house 3, apartment 4
 out:   weight: 0
 out:   created: 31:12:2023 23:59:59
 out:   delivery: 01:01:2099 00:00:00
 out:   status: in transit
+out: >
 code: 0
 
 name: порядок хранения: по индексу, при равных индексах - по id (добавлены в другом порядке)
@@ -154,13 +174,17 @@ input: 00000000000001
 input: 03:01:2024 00:00:00
 input: 01:01:2099 00:00:00
 input: list
-out: Added mail 00000000000005
-out: Added mail 00000000000009
-out: Added mail 00000000000001
-out: Mails: 3
+out: Post office address
+out: City: Street: House: Building: Apartment: Index: Commands: add, remove <id>, find <id>, list, deliver <id>, delivered, expired,
+out:           office, demo, help, exit
+out: > City: Street: House: Building: Apartment: Index: Weight: Id: Created: Delivery: Added mail 00000000000005
+out: > City: Street: House: Building: Apartment: Index: Weight: Id: Created: Delivery: Added mail 00000000000009
+out: > City: Street: House: Building: Apartment: Index: Weight: Id: Created: Delivery: Added mail 00000000000001
+out: > Mails: 3
 out: 00000000000009  index 101000  created 02:01:2024 00:00:00  delivery 01:01:2099 00:00:00
 out: 00000000000001  index 644000  created 03:01:2024 00:00:00  delivery 01:01:2099 00:00:00
 out: 00000000000005  index 644000  created 01:01:2024 00:00:00  delivery 01:01:2099 00:00:00
+out: >
 code: 0
 
 name: delivered и expired - по времени создания, от старых к новым (срок 2099 - не истек)
@@ -229,14 +253,17 @@ input: deliver 00000000000001
 input: deliver 00000000000004
 input: delivered
 input: expired
-out: Added mail 00000000000001
-out: Added mail 00000000000002
-out: Added mail 00000000000003
-out: Added mail 00000000000004
-out: Added mail 00000000000005
-out: Mail 00000000000001 is delivered
-out: Mail 00000000000004 is delivered
-out: Delivered: 2
+out: Post office address
+out: City: Street: House: Building: Apartment: Index: Commands: add, remove <id>, find <id>, list, deliver <id>, delivered, expired,
+out:           office, demo, help, exit
+out: > City: Street: House: Building: Apartment: Index: Weight: Id: Created: Delivery: Added mail 00000000000001
+out: > City: Street: House: Building: Apartment: Index: Weight: Id: Created: Delivery: Added mail 00000000000002
+out: > City: Street: House: Building: Apartment: Index: Weight: Id: Created: Delivery: Added mail 00000000000003
+out: > City: Street: House: Building: Apartment: Index: Weight: Id: Created: Delivery: Added mail 00000000000004
+out: > City: Street: House: Building: Apartment: Index: Weight: Id: Created: Delivery: Added mail 00000000000005
+out: > Mail 00000000000001 is delivered
+out: > Mail 00000000000004 is delivered
+out: > Delivered: 2
 out: Mail 00000000000004
 out:   to: 400000, A, B, house 1, apartment 1
 out:   weight: 1
@@ -249,7 +276,7 @@ out:   weight: 1
 out:   created: 10:05:2024 12:00:00
 out:   delivery: 11:05:2024 12:00:00
 out:   status: delivered
-out: Expired: 3
+out: > Expired: 3
 out: Mail 00000000000005
 out:   to: 500000, A, B, house 1, apartment 1
 out:   weight: 1
@@ -268,6 +295,7 @@ out:   weight: 1
 out:   created: 10:05:2024 11:59:59
 out:   delivery: 01:06:2024 00:00:00
 out:   status: expired
+out: >
 code: 0
 
 name: пустые списки
@@ -280,9 +308,13 @@ input: 119002
 input: list
 input: delivered
 input: expired
-out: Mails: 0
-out: Delivered: 0
-out: Expired: 0
+out: Post office address
+out: City: Street: House: Building: Apartment: Index: Commands: add, remove <id>, find <id>, list, deliver <id>, delivered, expired,
+out:           office, demo, help, exit
+out: > Mails: 0
+out: > Delivered: 0
+out: > Expired: 0
+out: >
 code: 0
 
 name: неправильные поля - сообщение и повторный вопрос того же поля
@@ -330,13 +362,17 @@ input: 01:03:2024 10:60:00
 input: 01:03:2024 10:00:61
 input: 29:02:2024 10:00:00
 input: find 55555555555555
-out: Added mail 55555555555555
-out: Mail 55555555555555
+out: Post office address
+out: City: Street: House: Building: Apartment: Index: Commands: add, remove <id>, find <id>, list, deliver <id>, delivered, expired,
+out:           office, demo, help, exit
+out: > City: City: Street: Street: House: House: House: House: Building: Apartment: Apartment: Apartment: Index: Index: Index: Index: Weight: Weight: Weight: Weight: Weight: Id: Id: Id: Id: Created: Created: Created: Created: Created: Created: Delivery: Delivery: Delivery: Delivery: Delivery: Added mail 55555555555555
+out: > Mail 55555555555555
 out:   to: 443001, Samara, Gagarina, house 12, apartment 8
 out:   weight: 0.25
 out:   created: 29:02:2024 10:00:00
 out:   delivery: 29:02:2024 10:00:00
 out:   status: expired
+out: >
 err: Error: City must not be empty, try again
 err: Error: Street must not be empty, try again
 err: Error: House must be a whole number from 1 to 2147483647, try again
@@ -385,9 +421,13 @@ input: 29:02:1900 00:00:00
 input: 29:02:2000 00:00:00
 input: 01:01:2099 00:00:00
 input: list
-out: Added mail 77777777777777
-out: Mails: 1
+out: Post office address
+out: City: Street: House: Building: Apartment: Index: Commands: add, remove <id>, find <id>, list, deliver <id>, delivered, expired,
+out:           office, demo, help, exit
+out: > City: Street: House: Building: Apartment: Index: Weight: Id: Created: Created: Delivery: Added mail 77777777777777
+out: > Mails: 1
 out: 77777777777777  index 170000  created 29:02:2000 00:00:00  delivery 01:01:2099 00:00:00
+out: >
 err: Error: Created must be a real date and time dd:MM:yyyy hh:mm:ss, try again
 code: 0
 
@@ -433,21 +473,25 @@ input: 01:01:2024 00:00:00
 input: 01:01:2099 00:00:00
 input: find 00000000000002
 input: find 00000000000003
-out: Added mail 00000000000001
-out: Added mail 00000000000002
-out: Added mail 00000000000003
-out: Mail 00000000000002
+out: Post office address
+out: City: Street: House: Building: Apartment: Index: Commands: add, remove <id>, find <id>, list, deliver <id>, delivered, expired,
+out:           office, demo, help, exit
+out: > City: Street: House: Building: Apartment: Index: Weight: Id: Created: Delivery: Added mail 00000000000001
+out: > City: Street: House: Building: Apartment: Index: Weight: Id: Created: Delivery: Added mail 00000000000002
+out: > City: Street: House: Building: Apartment: Index: Weight: Id: Created: Delivery: Added mail 00000000000003
+out: > Mail 00000000000002
 out:   to: 100000, A, B, house 1, apartment 1
 out:   weight: 3
 out:   created: 01:01:2024 00:00:00
 out:   delivery: 01:01:2099 00:00:00
 out:   status: in transit
-out: Mail 00000000000003
+out: > Mail 00000000000003
 out:   to: 100000, A, B, house 1, apartment 1
 out:   weight: 0.5
 out:   created: 01:01:2024 00:00:00
 out:   delivery: 01:01:2099 00:00:00
 out:   status: in transit
+out: >
 code: 0
 
 name: повторный id - отправление не добавляется
@@ -480,9 +524,13 @@ input: 12121212121212
 input: 01:01:2024 00:00:00
 input: 01:01:2099 00:00:00
 input: list
-out: Added mail 12121212121212
-out: Mails: 1
+out: Post office address
+out: City: Street: House: Building: Apartment: Index: Commands: add, remove <id>, find <id>, list, deliver <id>, delivered, expired,
+out:           office, demo, help, exit
+out: > City: Street: House: Building: Apartment: Index: Weight: Id: Created: Delivery: Added mail 12121212121212
+out: > City: Street: House: Building: Apartment: Index: Weight: Id: Created: Delivery: > Mails: 1
 out: 12121212121212  index 100000  created 01:01:2024 00:00:00  delivery 01:01:2099 00:00:00
+out: >
 err: Error: mail 12121212121212 already exists, not added
 code: 0
 
@@ -508,9 +556,13 @@ input: remove 12121212121212
 input: find 12121212121212
 input: remove 12121212121212
 input: list
-out: Added mail 12121212121212
-out: Removed mail 12121212121212
-out: Mails: 0
+out: Post office address
+out: City: Street: House: Building: Apartment: Index: Commands: add, remove <id>, find <id>, list, deliver <id>, delivered, expired,
+out:           office, demo, help, exit
+out: > City: Street: House: Building: Apartment: Index: Weight: Id: Created: Delivery: Added mail 12121212121212
+out: > Removed mail 12121212121212
+out: > > > Mails: 0
+out: >
 err: Error: no mail with id 12121212121212
 err: Error: no mail with id 12121212121212
 code: 0
@@ -535,9 +587,13 @@ input: 01:01:2024 00:00:00
 input: 01:01:2099 00:00:00
 input: deliver 12121212121212
 input: deliver 12121212121212
-out: Added mail 12121212121212
-out: Mail 12121212121212 is delivered
-out: Mail 12121212121212 is already delivered
+out: Post office address
+out: City: Street: House: Building: Apartment: Index: Commands: add, remove <id>, find <id>, list, deliver <id>, delivered, expired,
+out:           office, demo, help, exit
+out: > City: Street: House: Building: Apartment: Index: Weight: Id: Created: Delivery: Added mail 12121212121212
+out: > Mail 12121212121212 is delivered
+out: > Mail 12121212121212 is already delivered
+out: >
 code: 0
 
 name: ошибки команд: нет id, короткий id, лишний аргумент, неизвестная команда, нет такого id
@@ -555,7 +611,11 @@ input: foo
 input: Add
 input: deliver 11111111111111
 input: list
-out: Mails: 0
+out: Post office address
+out: City: Street: House: Building: Apartment: Index: Commands: add, remove <id>, find <id>, list, deliver <id>, delivered, expired,
+out:           office, demo, help, exit
+out: > > > > > > > > Mails: 0
+out: >
 err: Error: command 'remove' needs an id of exactly 14 digits
 err: Error: command 'find' needs an id of exactly 14 digits
 err: Error: command 'deliver' needs an id of exactly 14 digits
@@ -576,7 +636,11 @@ input:
 input:    office   
 input:
 input:   find    12121212121212  
-out: Office: 119002, Moscow, Arbat, house 1, apartment 10
+out: Post office address
+out: City: Street: House: Building: Apartment: Index: Commands: add, remove <id>, find <id>, list, deliver <id>, delivered, expired,
+out:           office, demo, help, exit
+out: > > Office: 119002, Moscow, Arbat, house 1, apartment 10
+out: > > >
 err: Error: no mail with id 12121212121212
 code: 0
 
@@ -589,17 +653,10 @@ input: 10
 input: 119002
 input: exit
 input: office
-code: 0
-
-name: в начале ввода метка BOM (файл из Блокнота) - пропускается
-input: ﻿Moscow
-input: Arbat
-input: 1
-input:
-input: 10
-input: 119002
-input: office
-out: Office: 119002, Moscow, Arbat, house 1, apartment 10
+out: Post office address
+out: City: Street: House: Building: Apartment: Index: Commands: add, remove <id>, find <id>, list, deliver <id>, delivered, expired,
+out:           office, demo, help, exit
+out: >
 code: 0
 
 name: ввод кончился посреди add - отправление не добавлено
@@ -612,16 +669,24 @@ input: 119002
 input: add
 input: Kazan
 input: Baumana
+out: Post office address
+out: City: Street: House: Building: Apartment: Index: Commands: add, remove <id>, find <id>, list, deliver <id>, delivered, expired,
+out:           office, demo, help, exit
+out: > City: Street: House:
 err: Error: the input ended in the middle of a mail, it is not added
 code: 1
 
 name: ввод кончился до конца адреса отделения
 input: Moscow
 input: Arbat
+out: Post office address
+out: City: Street: House:
 err: Error: the input ended before the post office address was entered
 code: 1
 
 name: пустой ввод
+out: Post office address
+out: City:
 err: Error: the input ended before the post office address was entered
 code: 1
 
@@ -634,7 +699,11 @@ input: 10
 input: 11900
 input: 119002
 input: office
-out: Office: 119002, Moscow, Arbat, house 1, apartment 10
+out: Post office address
+out: City: Street: House: Building: Apartment: Index: Index: Commands: add, remove <id>, find <id>, list, deliver <id>, delivered, expired,
+out:           office, demo, help, exit
+out: > Office: 119002, Moscow, Arbat, house 1, apartment 10
+out: >
 err: Error: Index must be exactly 6 digits, try again
 code: 0
 

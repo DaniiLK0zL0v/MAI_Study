@@ -48,6 +48,7 @@ typedef enum {
     BAD_ORDER,         /* начало не раньше окончания */
     TOO_FEW_REPORTS,   /* строк с заявками меньше n */
     TOO_MANY_REPORTS,  /* после n заявок есть еще непустые строки */
+    FILE_ERROR,        /* ошибка чтения ввода */
     ALLOC_ERROR        /* malloc / realloc не смогли выделить память */
 } status_code;
 
@@ -100,7 +101,8 @@ status_code max_reports(const report *reports, const size_t n, const long long h
         return INVALID_ARGS;
     }
     for (size_t i = 0; i < n; i++) {
-        if (reports[i].start < 0 || reports[i].finish >= MINUTES_IN_DAY || reports[i].start >= reports[i].finish) {
+        if (reports[i].id < 1 || reports[i].start < 0 || reports[i].finish >= MINUTES_IN_DAY
+            || reports[i].start >= reports[i].finish) {
             return INVALID_ARGS;
         }
     }
@@ -171,7 +173,7 @@ status_code read_line(FILE *in, char **line) {
     int c = fgetc(in);
     if (c == EOF) {
         free(buf);
-        return END_OF_INPUT;
+        return ferror(in) ? FILE_ERROR : END_OF_INPUT;
     }
     while (c != EOF && c != '\n') {
         /* нужен байт под этот символ и еще один под '\0' в конце */
@@ -193,6 +195,10 @@ status_code read_line(FILE *in, char **line) {
         buf[length] = (char)c;
         length++;
         c = fgetc(in);
+    }
+    if (ferror(in)) {
+        free(buf);
+        return FILE_ERROR;
     }
     buf[length] = '\0';
     *line = buf;
@@ -491,7 +497,7 @@ status_code check_unique_ids(const report *reports, const size_t n, int *has_dup
 }
 
 int main(int argc, char *argv[]) {
-    (void)argv;
+    (void)argv;   /* заглушка для -Wunused-parameter: в C99 нельзя написать main(int argc) без argv */
     /* все данные - со стандартного ввода, аргументы не нужны */
     if (argc != 1) {
         fprintf(stderr, "Usage: lab3_task2 < input.txt   (first line: n k, then n lines: id HH:MM HH:MM)\n");
@@ -536,6 +542,9 @@ int main(int argc, char *argv[]) {
                 break;
             case TOO_MANY_REPORTS:
                 fprintf(stderr, "Error: line %zu: there are more than %lld reports\n", line_number, data.n);
+                break;
+            case FILE_ERROR:
+                fprintf(stderr, "Error: can not read input\n");
                 break;
             case ALLOC_ERROR:
                 fprintf(stderr, "Error: not enough memory\n");

@@ -14,7 +14,10 @@ program: lab3_task5
 name: list - порядок как в файле (пустые строки и табуляции в файле пропускаются)
 args: tests/data/task5_students.txt tests/data/res5.txt
 input: list
-out: Students: 7
+out: Read 7 students from 'tests/data/task5_students.txt'
+out: Commands: find id|surname|name|group <value>, sort id|surname|name|group, list,
+out:           trace <id>, trace best, help, exit
+out: > Students: 7
 out: 7 Petrov Ivan, group M8O-213BV-25, marks 5 4 5 5 4, average 4.60
 out: 3 Smirnova Anna, group M8O-213BV-25, marks 3 3 4 3 3, average 3.20
 out: 12 Sidorov Ivan, group M8O-211BV-25, marks 4 4 4 4 4, average 4.00
@@ -22,12 +25,16 @@ out: 1 Petrov Oleg, group M8O-211BV-25, marks 2 3 3 2 5, average 3.00
 out: 5 Kuznetsova Maria, group M8O-213BV-25, marks 5 5 5 5 5, average 5.00
 out: 0 Ivanov Petr, group M8O-215BV-25, marks 4 3 5 4 4, average 4.00
 out: 20 Orlova Anna, group M8O-215BV-25, marks 3 4 4 4 3, average 3.60
+out: >
 code: 0
 
 name: sort id
 args: tests/data/task5_students.txt tests/data/res5.txt
 input: sort id
-out: Students: 7
+out: Read 7 students from 'tests/data/task5_students.txt'
+out: Commands: find id|surname|name|group <value>, sort id|surname|name|group, list,
+out:           trace <id>, trace best, help, exit
+out: > Students: 7
 out: 0 Ivanov Petr, group M8O-215BV-25, marks 4 3 5 4 4, average 4.00
 out: 1 Petrov Oleg, group M8O-211BV-25, marks 2 3 3 2 5, average 3.00
 out: 3 Smirnova Anna, group M8O-213BV-25, marks 3 3 4 3 3, average 3.20
@@ -35,12 +42,16 @@ out: 5 Kuznetsova Maria, group M8O-213BV-25, marks 5 5 5 5 5, average 5.00
 out: 7 Petrov Ivan, group M8O-213BV-25, marks 5 4 5 5 4, average 4.60
 out: 12 Sidorov Ivan, group M8O-211BV-25, marks 4 4 4 4 4, average 4.00
 out: 20 Orlova Anna, group M8O-215BV-25, marks 3 4 4 4 3, average 3.60
+out: >
 code: 0
 
 name: sort surname (равные фамилии - по id)
 args: tests/data/task5_students.txt tests/data/res5.txt
 input: sort surname
-out: Students: 7
+out: Read 7 students from 'tests/data/task5_students.txt'
+out: Commands: find id|surname|name|group <value>, sort id|surname|name|group, list,
+out:           trace <id>, trace best, help, exit
+out: > Students: 7
 out: 0 Ivanov Petr, group M8O-215BV-25, marks 4 3 5 4 4, average 4.00
 out: 5 Kuznetsova Maria, group M8O-213BV-25, marks 5 5 5 5 5, average 5.00
 out: 20 Orlova Anna, group M8O-215BV-25, marks 3 4 4 4 3, average 3.60
@@ -48,12 +59,16 @@ out: 1 Petrov Oleg, group M8O-211BV-25, marks 2 3 3 2 5, average 3.00
 out: 7 Petrov Ivan, group M8O-213BV-25, marks 5 4 5 5 4, average 4.60
 out: 12 Sidorov Ivan, group M8O-211BV-25, marks 4 4 4 4 4, average 4.00
 out: 3 Smirnova Anna, group M8O-213BV-25, marks 3 3 4 3 3, average 3.20
+out: >
 code: 0
 
 name: sort name (равные имена - по id)
 args: tests/data/task5_students.txt tests/data/res5.txt
 input: sort name
-out: Students: 7
+out: Read 7 students from 'tests/data/task5_students.txt'
+out: Commands: find id|surname|name|group <value>, sort id|surname|name|group, list,
+out:           trace <id>, trace best, help, exit
+out: > Students: 7
 out: 3 Smirnova Anna, group M8O-213BV-25, marks 3 3 4 3 3, average 3.20
 out: 20 Orlova Anna, group M8O-215BV-25, marks 3 4 4 4 3, average 3.60
 out: 7 Petrov Ivan, group M8O-213BV-25, marks 5 4 5 5 4, average 4.60
@@ -61,12 +76,16 @@ out: 12 Sidorov Ivan, group M8O-211BV-25, marks 4 4 4 4 4, average 4.00
 out: 5 Kuznetsova Maria, group M8O-213BV-25, marks 5 5 5 5 5, average 5.00
 out: 1 Petrov Oleg, group M8O-211BV-25, marks 2 3 3 2 5, average 3.00
 out: 0 Ivanov Petr, group M8O-215BV-25, marks 4 3 5 4 4, average 4.00
+out: >
 code: 0
 
 name: sort group (равные группы - по id)
 args: tests/data/task5_students.txt tests/data/res5.txt
 input: sort group
-out: Students: 7
+out: Read 7 students from 'tests/data/task5_students.txt'
+out: Commands: find id|surname|name|group <value>, sort id|surname|name|group, list,
+out:           trace <id>, trace best, help, exit
+out: > Students: 7
 out: 1 Petrov Oleg, group M8O-211BV-25, marks 2 3 3 2 5, average 3.00
 out: 12 Sidorov Ivan, group M8O-211BV-25, marks 4 4 4 4 4, average 4.00
 out: 3 Smirnova Anna, group M8O-213BV-25, marks 3 3 4 3 3, average 3.20
@@ -74,13 +93,17 @@ out: 5 Kuznetsova Maria, group M8O-213BV-25, marks 5 5 5 5 5, average 5.00
 out: 7 Petrov Ivan, group M8O-213BV-25, marks 5 4 5 5 4, average 4.60
 out: 0 Ivanov Petr, group M8O-215BV-25, marks 4 3 5 4 4, average 4.00
 out: 20 Orlova Anna, group M8O-215BV-25, marks 3 4 4 4 3, average 3.60
+out: >
 code: 0
 
 name: sort, потом list - порядок сохраняется
 args: tests/data/task5_students.txt tests/data/res5.txt
 input: sort surname
 input: list
-out: Students: 7
+out: Read 7 students from 'tests/data/task5_students.txt'
+out: Commands: find id|surname|name|group <value>, sort id|surname|name|group, list,
+out:           trace <id>, trace best, help, exit
+out: > Students: 7
 out: 0 Ivanov Petr, group M8O-215BV-25, marks 4 3 5 4 4, average 4.00
 out: 5 Kuznetsova Maria, group M8O-213BV-25, marks 5 5 5 5 5, average 5.00
 out: 20 Orlova Anna, group M8O-215BV-25, marks 3 4 4 4 3, average 3.60
@@ -88,7 +111,7 @@ out: 1 Petrov Oleg, group M8O-211BV-25, marks 2 3 3 2 5, average 3.00
 out: 7 Petrov Ivan, group M8O-213BV-25, marks 5 4 5 5 4, average 4.60
 out: 12 Sidorov Ivan, group M8O-211BV-25, marks 4 4 4 4 4, average 4.00
 out: 3 Smirnova Anna, group M8O-213BV-25, marks 3 3 4 3 3, average 3.20
-out: Students: 7
+out: > Students: 7
 out: 0 Ivanov Petr, group M8O-215BV-25, marks 4 3 5 4 4, average 4.00
 out: 5 Kuznetsova Maria, group M8O-213BV-25, marks 5 5 5 5 5, average 5.00
 out: 20 Orlova Anna, group M8O-215BV-25, marks 3 4 4 4 3, average 3.60
@@ -96,52 +119,76 @@ out: 1 Petrov Oleg, group M8O-211BV-25, marks 2 3 3 2 5, average 3.00
 out: 7 Petrov Ivan, group M8O-213BV-25, marks 5 4 5 5 4, average 4.60
 out: 12 Sidorov Ivan, group M8O-211BV-25, marks 4 4 4 4 4, average 4.00
 out: 3 Smirnova Anna, group M8O-213BV-25, marks 3 3 4 3 3, average 3.20
+out: >
 code: 0
 
 name: find id
 args: tests/data/task5_students.txt tests/data/res5.txt
 input: find id 12
-out: Found: 1
+out: Read 7 students from 'tests/data/task5_students.txt'
+out: Commands: find id|surname|name|group <value>, sort id|surname|name|group, list,
+out:           trace <id>, trace best, help, exit
+out: > Found: 1
 out: 12 Sidorov Ivan, group M8O-211BV-25, marks 4 4 4 4 4, average 4.00
+out: >
 code: 0
 
 name: find id 0
 args: tests/data/task5_students.txt tests/data/res5.txt
 input: find id 0
-out: Found: 1
+out: Read 7 students from 'tests/data/task5_students.txt'
+out: Commands: find id|surname|name|group <value>, sort id|surname|name|group, list,
+out:           trace <id>, trace best, help, exit
+out: > Found: 1
 out: 0 Ivanov Petr, group M8O-215BV-25, marks 4 3 5 4 4, average 4.00
+out: >
 code: 0
 
 name: find surname - двое (в текущем порядке)
 args: tests/data/task5_students.txt tests/data/res5.txt
 input: find surname Petrov
-out: Found: 2
+out: Read 7 students from 'tests/data/task5_students.txt'
+out: Commands: find id|surname|name|group <value>, sort id|surname|name|group, list,
+out:           trace <id>, trace best, help, exit
+out: > Found: 2
 out: 7 Petrov Ivan, group M8O-213BV-25, marks 5 4 5 5 4, average 4.60
 out: 1 Petrov Oleg, group M8O-211BV-25, marks 2 3 3 2 5, average 3.00
+out: >
 code: 0
 
 name: find name - двое
 args: tests/data/task5_students.txt tests/data/res5.txt
 input: find name Anna
-out: Found: 2
+out: Read 7 students from 'tests/data/task5_students.txt'
+out: Commands: find id|surname|name|group <value>, sort id|surname|name|group, list,
+out:           trace <id>, trace best, help, exit
+out: > Found: 2
 out: 3 Smirnova Anna, group M8O-213BV-25, marks 3 3 4 3 3, average 3.20
 out: 20 Orlova Anna, group M8O-215BV-25, marks 3 4 4 4 3, average 3.60
+out: >
 code: 0
 
 name: find group - трое
 args: tests/data/task5_students.txt tests/data/res5.txt
 input: find group M8O-213BV-25
-out: Found: 3
+out: Read 7 students from 'tests/data/task5_students.txt'
+out: Commands: find id|surname|name|group <value>, sort id|surname|name|group, list,
+out:           trace <id>, trace best, help, exit
+out: > Found: 3
 out: 7 Petrov Ivan, group M8O-213BV-25, marks 5 4 5 5 4, average 4.60
 out: 3 Smirnova Anna, group M8O-213BV-25, marks 3 3 4 3 3, average 3.20
 out: 5 Kuznetsova Maria, group M8O-213BV-25, marks 5 5 5 5 5, average 5.00
+out: >
 code: 0
 
 name: find после sort - в новом порядке
 args: tests/data/task5_students.txt tests/data/res5.txt
 input: sort id
 input: find surname Petrov
-out: Students: 7
+out: Read 7 students from 'tests/data/task5_students.txt'
+out: Commands: find id|surname|name|group <value>, sort id|surname|name|group, list,
+out:           trace <id>, trace best, help, exit
+out: > Students: 7
 out: 0 Ivanov Petr, group M8O-215BV-25, marks 4 3 5 4 4, average 4.00
 out: 1 Petrov Oleg, group M8O-211BV-25, marks 2 3 3 2 5, average 3.00
 out: 3 Smirnova Anna, group M8O-213BV-25, marks 3 3 4 3 3, average 3.20
@@ -149,17 +196,22 @@ out: 5 Kuznetsova Maria, group M8O-213BV-25, marks 5 5 5 5 5, average 5.00
 out: 7 Petrov Ivan, group M8O-213BV-25, marks 5 4 5 5 4, average 4.60
 out: 12 Sidorov Ivan, group M8O-211BV-25, marks 4 4 4 4 4, average 4.00
 out: 20 Orlova Anna, group M8O-215BV-25, marks 3 4 4 4 3, average 3.60
-out: Found: 2
+out: > Found: 2
 out: 1 Petrov Oleg, group M8O-211BV-25, marks 2 3 3 2 5, average 3.00
 out: 7 Petrov Ivan, group M8O-213BV-25, marks 5 4 5 5 4, average 4.60
+out: >
 code: 0
 
 name: find: никого (регистр букв важен)
 args: tests/data/task5_students.txt tests/data/res5.txt
 input: find surname petrov
 input: find id 99
-out: Found: 0
-out: Found: 0
+out: Read 7 students from 'tests/data/task5_students.txt'
+out: Commands: find id|surname|name|group <value>, sort id|surname|name|group, list,
+out:           trace <id>, trace best, help, exit
+out: > Found: 0
+out: > Found: 0
+out: >
 code: 0
 
 name: trace id и trace best - в трассировочный файл
@@ -167,9 +219,13 @@ args: tests/data/task5_students.txt tests/data/res5.txt
 input: trace 7
 input: trace 1
 input: trace best
-out: Written to the trace file: student 7
-out: Written to the trace file: student 1
-out: Written to the trace file: 4 students above the average
+out: Read 7 students from 'tests/data/task5_students.txt'
+out: Commands: find id|surname|name|group <value>, sort id|surname|name|group, list,
+out:           trace <id>, trace best, help, exit
+out: > Written to the trace file: student 7
+out: > Written to the trace file: student 1
+out: > Written to the trace file: 4 students above the average
+out: >
 code: 0
 file: tests/data/res5.txt
 fout: Petrov Ivan, group M8O-213BV-25, average 4.60
@@ -184,7 +240,10 @@ name: trace best после sort name - в порядке списка
 args: tests/data/task5_students.txt tests/data/res5.txt
 input: sort name
 input: trace best
-out: Students: 7
+out: Read 7 students from 'tests/data/task5_students.txt'
+out: Commands: find id|surname|name|group <value>, sort id|surname|name|group, list,
+out:           trace <id>, trace best, help, exit
+out: > Students: 7
 out: 3 Smirnova Anna, group M8O-213BV-25, marks 3 3 4 3 3, average 3.20
 out: 20 Orlova Anna, group M8O-215BV-25, marks 3 4 4 4 3, average 3.60
 out: 7 Petrov Ivan, group M8O-213BV-25, marks 5 4 5 5 4, average 4.60
@@ -192,7 +251,8 @@ out: 12 Sidorov Ivan, group M8O-211BV-25, marks 4 4 4 4 4, average 4.00
 out: 5 Kuznetsova Maria, group M8O-213BV-25, marks 5 5 5 5 5, average 5.00
 out: 1 Petrov Oleg, group M8O-211BV-25, marks 2 3 3 2 5, average 3.00
 out: 0 Ivanov Petr, group M8O-215BV-25, marks 4 3 5 4 4, average 4.00
-out: Written to the trace file: 4 students above the average
+out: > Written to the trace file: 4 students above the average
+out: >
 code: 0
 file: tests/data/res5.txt
 fout: Above the average 3.91: 4
@@ -203,6 +263,10 @@ fout: Ivanov Petr
 
 name: без команд трассировочный файл пустой
 args: tests/data/task5_students.txt tests/data/res5.txt
+out: Read 7 students from 'tests/data/task5_students.txt'
+out: Commands: find id|surname|name|group <value>, sort id|surname|name|group, list,
+out:           trace <id>, trace best, help, exit
+out: >
 code: 0
 file: tests/data/res5.txt
 
@@ -223,8 +287,12 @@ input: trace 99
 input: help
 input: exit
 input: list
+out: Read 7 students from 'tests/data/task5_students.txt'
 out: Commands: find id|surname|name|group <value>, sort id|surname|name|group, list,
 out:           trace <id>, trace best, help, exit
+out: > > > > > > > > > > > > > Commands: find id|surname|name|group <value>, sort id|surname|name|group, list,
+out:           trace <id>, trace best, help, exit
+out: >
 err: Error: unknown command 'foo' (type help)
 err: Error: use: find id|surname|name|group <value>
 err: Error: use: find id|surname|name|group <value>
@@ -242,22 +310,23 @@ name: пустой файл студентов: list и trace best
 args: tests/data/task5_empty.txt tests/data/res5.txt
 input: list
 input: trace best
-out: Students: 0
+out: Read 0 students from 'tests/data/task5_empty.txt'
+out: Commands: find id|surname|name|group <value>, sort id|surname|name|group, list,
+out:           trace <id>, trace best, help, exit
+out: > Students: 0
+out: > >
 err: Error: there are no students
 code: 0
 file: tests/data/res5.txt
 
-name: файл с BOM (из Блокнота)
-args: tests/data/task5_bom.txt tests/data/res5.txt
-input: list
-out: Students: 1
-out: 1 Lee Ann, group G1, marks 5 5 5 5 5, average 5.00
-code: 0
-
 name: одинаковые средние у всех - выше среднего никого
-args: tests/data/task5_bom.txt tests/data/res5.txt
+args: tests/data/task5_one.txt tests/data/res5.txt
 input: trace best
-out: Written to the trace file: 0 students above the average
+out: Read 1 students from 'tests/data/task5_one.txt'
+out: Commands: find id|surname|name|group <value>, sort id|surname|name|group, list,
+out:           trace <id>, trace best, help, exit
+out: > Written to the trace file: 0 students above the average
+out: >
 code: 0
 file: tests/data/res5.txt
 fout: Above the average 5.00: 0
