@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <limits.h>
+#include <ctype.h>
 /* stat и struct stat - сведения о файле (Linux). На Windows вместо них _fullpath из stdlib.h */
 #ifndef _WIN32
 #include <sys/stat.h>
@@ -59,22 +60,22 @@ status_code parse_flag(const char *arg, char *action, int *s_n) {
         return INVALID_FLAG;
     }
 
-    /* letter - адрес символа после '-' или '/'. Если там 'n' - запоминаем это
-       и сдвигаем letter на следующий символ (letter++ - адрес следующего символа) */
-    const char *letter = &arg[1];
+    /* i - индекс текущего символа после '-' или '/'.
+       Если там 'n', запоминаем это и переходим к следующему индексу */
+    size_t i = 1;
     *s_n = 0;
-    if (letter[0] == 'n') {
+    if (arg[i] == 'n') {
         *s_n = 1;
-        letter++;   /* пропускаем 'n' */
+        i++;
     }
     /* после буквы действия строка должна закончиться */
-    if (letter[0] == '\0' || letter[1] != '\0') {
+    if (arg[i] == '\0' || arg[i + 1] != '\0') {
         return INVALID_FLAG;
     }
-    if (letter[0] != 'd' && letter[0] != 'i' && letter[0] != 's' && letter[0] != 'a') {
+    if (arg[i] != 'd' && arg[i] != 'i' && arg[i] != 's' && arg[i] != 'a') {
         return INVALID_FLAG;
     }
-    *action = letter[0];
+    *action = arg[i];
     return OK;
 }
 
@@ -229,6 +230,23 @@ status_code full_path(const char *path, char **full) {
     }
     return BAD_PATH;
 }
+
+/* Сравнение двух строк без учета регистра (в Windows пути IN.TXT и in.txt - один файл) */
+status_code equal_ignore_case(const char *s1, const char *s2, int *equal) {
+    if (s1 == NULL || s2 == NULL || equal == NULL) {
+        return INVALID_ARGS;
+    }
+    size_t i = 0;
+    while (s1[i] != '\0' && s2[i] != '\0') {
+        if (tolower((unsigned char)s1[i]) != tolower((unsigned char)s2[i])) {
+            *equal = 0;
+            return OK;
+        }
+        i++;
+    }
+    *equal = (s1[i] == '\0' && s2[i] == '\0');
+    return OK;
+}
 #endif
 
 /* Ведут ли два пути к одному и тому же файлу на диске: *equal = 1 - да, 0 - нет.
@@ -260,8 +278,8 @@ status_code same_file(const char *path1, const char *path2, int *equal) {
         free(full2);
         return NO_MEMORY;
     }
-    if (sc1 == OK && sc2 == OK && _stricmp(full1, full2) == 0) {
-        *equal = 1;
+    if (sc1 == OK && sc2 == OK) {
+        equal_ignore_case(full1, full2, equal);
     }
     free(full1);
     free(full2);

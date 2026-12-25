@@ -60,6 +60,7 @@ out:           office, demo, help, exit
 out: > String demonstration
 out: create: a = "Hello" (length 5), b = "World!" (length 6), c = "Hello"
 out: compare(a, b) = -1, compare(b, a) = 1, compare(a, c) = 0
+out: same length (e = "Alpha"): compare(a, e) = 1, compare(e, a) = -1
 out: equal(a, c) = yes, equal(a, b) = no
 out: duplicate a into new d: d = "Hello"
 out: copy b into a: a = "World!"

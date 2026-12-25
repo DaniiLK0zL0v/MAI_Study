@@ -858,6 +858,7 @@ status_code string_demo(FILE *out) {
     String a = {NULL, 0};
     String b = {NULL, 0};
     String c = {NULL, 0};
+    String e = {NULL, 0};
     String *d = NULL;
     status_code sc = string_create("Hello", &a);
     if (sc == OK) {
@@ -867,16 +868,23 @@ status_code string_demo(FILE *out) {
         sc = string_create("Hello", &c);
     }
     if (sc == OK) {
-        int order_ab = 0, order_ba = 0, order_ac = 0, equal_ac = 0, equal_ab = 0;
+        sc = string_create("Alpha", &e);
+    }
+    if (sc == OK) {
+        int order_ab = 0, order_ba = 0, order_ac = 0, order_ae = 0, order_ea = 0;
+        int equal_ac = 0, equal_ab = 0;
         string_compare(&a, &b, &order_ab);
         string_compare(&b, &a, &order_ba);
         string_compare(&a, &c, &order_ac);
+        string_compare(&a, &e, &order_ae);
+        string_compare(&e, &a, &order_ea);
         string_equal(&a, &c, &equal_ac);
         string_equal(&a, &b, &equal_ab);
         fprintf(out, "String demonstration\n");
         fprintf(out, "create: a = \"%s\" (length %d), b = \"%s\" (length %d), c = \"%s\"\n",
                 a.data, a.length, b.data, b.length, c.data);
         fprintf(out, "compare(a, b) = %d, compare(b, a) = %d, compare(a, c) = %d\n", order_ab, order_ba, order_ac);
+        fprintf(out, "same length (e = \"%s\"): compare(a, e) = %d, compare(e, a) = %d\n", e.data, order_ae, order_ea);
         fprintf(out, "equal(a, c) = %s, equal(a, b) = %s\n", equal_ac ? "yes" : "no", equal_ab ? "yes" : "no");
         sc = string_duplicate(&a, &d);
     }
@@ -900,6 +908,7 @@ status_code string_demo(FILE *out) {
     string_clear(&a);
     string_clear(&b);
     string_clear(&c);
+    string_clear(&e);
     if (d != NULL) {
         string_clear(d);
         free(d);

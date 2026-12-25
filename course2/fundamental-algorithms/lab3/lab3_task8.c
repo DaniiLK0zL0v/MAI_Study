@@ -123,23 +123,28 @@ status_code poly_add_term(polynomial *p, const long long coefficient, const long
     if (coefficient == 0) {
         return OK;
     }
-    /* link - указатель на поле next предыдущего члена (или на голову) */
-    term **link = &p->head;
-    while (*link != NULL && (*link)->degree > degree) {
-        link = &(*link)->next;
+    /* prev - предыдущий член (NULL, если вставка в начало), curr - текущий */
+    term *prev = NULL;
+    term *curr = p->head;
+    while (curr != NULL && curr->degree > degree) {
+        prev = curr;
+        curr = curr->next;
     }
-    if (*link != NULL && (*link)->degree == degree) {
+    if (curr != NULL && curr->degree == degree) {
         long long sum = 0;
-        status_code sc = safe_add((*link)->coefficient, coefficient, &sum);
+        status_code sc = safe_add(curr->coefficient, coefficient, &sum);
         if (sc != OK) {
             return sc;
         }
         if (sum == 0) {
-            term *zero = *link;
-            *link = zero->next;
-            free(zero);
+            if (prev == NULL) {
+                p->head = curr->next;
+            } else {
+                prev->next = curr->next;
+            }
+            free(curr);
         } else {
-            (*link)->coefficient = sum;
+            curr->coefficient = sum;
         }
         return OK;
     }
@@ -149,8 +154,12 @@ status_code poly_add_term(polynomial *p, const long long coefficient, const long
     }
     node->degree = degree;
     node->coefficient = coefficient;
-    node->next = *link;
-    *link = node;
+    node->next = curr;
+    if (prev == NULL) {
+        p->head = node;
+    } else {
+        prev->next = node;
+    }
     return OK;
 }
 
@@ -160,7 +169,7 @@ status_code poly_copy(const polynomial *src, polynomial *dst) {
         return INVALID_ARGS;
     }
     poly_init(dst);
-    term **tail = &dst->head;
+    term *tail = NULL;
     for (const term *t = src->head; t != NULL; t = t->next) {
         term *node = (term *)malloc(sizeof(term));
         if (node == NULL) {
@@ -170,8 +179,12 @@ status_code poly_copy(const polynomial *src, polynomial *dst) {
         node->degree = t->degree;
         node->coefficient = t->coefficient;
         node->next = NULL;
-        *tail = node;
-        tail = &node->next;
+        if (tail == NULL) {
+            dst->head = node;
+        } else {
+            tail->next = node;
+        }
+        tail = node;
     }
     return OK;
 }
@@ -767,13 +780,18 @@ status_code read_instruction(reader *r, instruction *ins, int *found) {
 }
 
 /*
- * Выполнить инструкцию. *accumulator - сумматор; результат-многочлен печатается и попадает в сумматор.
+ * Выполнить инструкцию без вывода (вычисляет только данные):
+ *   - для Eval: *is_eval_result = 1, результат в *eval_value, сумматор не меняется;
+ *   - для остальных: *is_eval_result = 0, результат кладется в *accumulator.
  * Ошибка - статус и *problem (описание для пользователя).
  */
-status_code execute(const instruction *ins, polynomial *accumulator, const char **problem) {
-    if (ins == NULL || accumulator == NULL || problem == NULL) {
+status_code execute(const instruction *ins, polynomial *accumulator, int *is_eval_result,
+                    long long *eval_value, const char **problem) {
+    if (ins == NULL || accumulator == NULL || is_eval_result == NULL || eval_value == NULL || problem == NULL) {
         return INVALID_ARGS;
     }
+    *is_eval_result = 0;
+    *eval_value = 0;
     const char *binary[6] = {"Add", "Sub", "Mult", "Div", "Mod", "Cmps"};
     int is_binary = 0;
     for (int i = 0; i < 6; i++) {
@@ -821,7 +839,8 @@ status_code execute(const instruction *ins, polynomial *accumulator, const char 
         } else {
             sc = poly_evaluate(&first, x, &value);
             if (sc == OK) {
-                printf("Eval: %lld\n", value);
+                *is_eval_result = 1;
+                *eval_value = value;
             } else {
                 *problem = "the value is too big";
             }
@@ -892,9 +911,6 @@ status_code execute(const instruction *ins, polynomial *accumulator, const char 
         }
         return sc;
     }
-    printf("%s: ", ins->name);
-    poly_print(stdout, &result);
-    printf("\n");
     poly_clear(accumulator);
     *accumulator = result;
     return OK;
@@ -941,10 +957,18 @@ int main(int argc, char *argv[]) {
             break;
         }
         const char *problem = NULL;
-        sc = execute(&ins, &accumulator, &problem);
+        int is_eval = 0;
+        long long eval_value = 0;
+        sc = execute(&ins, &accumulator, &is_eval, &eval_value, &problem);
         if (sc != OK) {
             fprintf(stderr, "Error: line %zu: %s: %s\n", ins.line, ins.name, problem);
             result = 1;
+        } else if (is_eval) {
+            printf("Eval: %lld\n", eval_value);
+        } else {
+            printf("%s: ", ins.name);
+            poly_print(stdout, &accumulator);
+            printf("\n");
         }
         instruction_clear(&ins);
     }

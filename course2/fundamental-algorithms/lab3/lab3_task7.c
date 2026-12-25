@@ -169,12 +169,15 @@ status_code list_insert_at(liver_node **head, const size_t position, const Liver
     if (head == NULL || liver == NULL) {
         return INVALID_ARGS;
     }
-    liver_node **link = head;
+    /* prev - предыдущий узел (NULL, если вставка в начало), curr - текущий */
+    liver_node *prev = NULL;
+    liver_node *curr = *head;
     for (size_t i = 0; i < position; i++) {
-        if (*link == NULL) {
+        if (curr == NULL) {
             return INVALID_ARGS;   /* позиция за концом списка */
         }
-        link = &(*link)->next;
+        prev = curr;
+        curr = curr->next;
     }
     liver_node *node = (liver_node *)malloc(sizeof(liver_node));
     if (node == NULL) {
@@ -185,8 +188,12 @@ status_code list_insert_at(liver_node **head, const size_t position, const Liver
         free(node);
         return sc;
     }
-    node->next = *link;
-    *link = node;
+    node->next = curr;
+    if (prev == NULL) {
+        *head = node;
+    } else {
+        prev->next = node;
+    }
     return OK;
 }
 
@@ -217,30 +224,42 @@ status_code list_insert(liver_node **head, const Liver *liver, size_t *position)
     return sc;
 }
 
-/* Убрать узел, на который указывает *link, и освободить его */
-status_code list_unlink(liver_node **link) {
-    if (link == NULL || *link == NULL) {
+/* Найти данные жителя по индексу position (с нуля) */
+status_code list_get_at(const liver_node *head, const size_t position, const Liver **liver) {
+    if (liver == NULL) {
         return INVALID_ARGS;
     }
-    liver_node *node = *link;
-    *link = node->next;
-    liver_clear(&node->data);
-    free(node);
-    return OK;
-}
-
-/* Указатель на поле next перед жителем с номером number (1, 2, ...) */
-status_code list_find_number(liver_node **head, const size_t number, liver_node ***link) {
-    if (head == NULL || link == NULL) {
-        return INVALID_ARGS;
-    }
-    liver_node **current = head;
-    for (size_t i = 1; *current != NULL; i++) {
-        if (i == number) {
-            *link = current;
+    const liver_node *curr = head;
+    for (size_t i = 0; curr != NULL; i++) {
+        if (i == position) {
+            *liver = &curr->data;
             return OK;
         }
-        current = &(*current)->next;
+        curr = curr->next;
+    }
+    return NOT_FOUND;
+}
+
+/* Удалить узел по индексу position (с нуля) и освободить его память */
+status_code list_remove_at(liver_node **head, const size_t position) {
+    if (head == NULL) {
+        return INVALID_ARGS;
+    }
+    liver_node *prev = NULL;
+    liver_node *curr = *head;
+    for (size_t i = 0; curr != NULL; i++) {
+        if (i == position) {
+            if (prev == NULL) {
+                *head = curr->next;
+            } else {
+                prev->next = curr->next;
+            }
+            liver_clear(&curr->data);
+            free(curr);
+            return OK;
+        }
+        prev = curr;
+        curr = curr->next;
     }
     return NOT_FOUND;
 }
@@ -249,9 +268,14 @@ status_code list_destroy(liver_node **head) {
     if (head == NULL) {
         return INVALID_ARGS;
     }
-    while (*head != NULL) {
-        list_unlink(head);
+    liver_node *curr = *head;
+    while (curr != NULL) {
+        liver_node *next = curr->next;
+        liver_clear(&curr->data);
+        free(curr);
+        curr = next;
     }
+    *head = NULL;
     return OK;
 }
 
@@ -331,16 +355,19 @@ status_code do_delete(liver_node **head, history *h, const size_t number) {
     if (head == NULL || h == NULL) {
         return INVALID_ARGS;
     }
-    liver_node **link = NULL;
-    status_code sc = list_find_number(head, number, &link);
+    if (number == 0) {
+        return NOT_FOUND;
+    }
+    const Liver *old = NULL;
+    status_code sc = list_get_at(*head, number - 1, &old);
     if (sc != OK) {
         return sc;
     }
-    sc = history_add(h, CHANGE_DELETE, number - 1, 0, &(*link)->data);   /* копия - до удаления */
+    sc = history_add(h, CHANGE_DELETE, number - 1, 0, old);   /* копия - до удаления */
     if (sc != OK) {
         return sc;
     }
-    return list_unlink(link);
+    return list_remove_at(head, number - 1);
 }
 
 /* Изменить жителя: старого убрать, нового вставить на его место по возрасту */
@@ -348,17 +375,20 @@ status_code do_edit(liver_node **head, history *h, const size_t number, const Li
     if (head == NULL || h == NULL || liver == NULL) {
         return INVALID_ARGS;
     }
-    liver_node **link = NULL;
-    status_code sc = list_find_number(head, number, &link);
+    if (number == 0) {
+        return NOT_FOUND;
+    }
+    const Liver *cur = NULL;
+    status_code sc = list_get_at(*head, number - 1, &cur);
     if (sc != OK) {
         return sc;
     }
     Liver old;
-    sc = liver_copy(&(*link)->data, &old);   /* старые данные - для журнала */
+    sc = liver_copy(cur, &old);   /* старые данные - для журнала */
     if (sc != OK) {
         return sc;
     }
-    list_unlink(link);
+    list_remove_at(head, number - 1);
     size_t position = 0;
     sc = list_insert(head, liver, &position);
     if (sc == OK) {
@@ -386,12 +416,8 @@ status_code undo_changes(liver_node **head, history *h, size_t *undone) {
     status_code sc = OK;
     for (size_t i = 0; i < k && sc == OK; i++) {
         const change *c = &h->items[h->count - 1 - i];
-        liver_node **link = NULL;
         if (c->kind == CHANGE_ADD || c->kind == CHANGE_EDIT) {
-            sc = list_find_number(head, c->after_position + 1, &link);
-            if (sc == OK) {
-                sc = list_unlink(link);
-            }
+            sc = list_remove_at(head, c->after_position);
         }
         if (sc == OK && (c->kind == CHANGE_DELETE || c->kind == CHANGE_EDIT)) {
             sc = list_insert_at(head, c->before_position, &c->before);
@@ -973,8 +999,8 @@ status_code run_command(FILE *in, const long long today, liver_node **head, hist
     }
     if (strcmp(command, "add") == 0 || strcmp(command, "edit") == 0) {
         int is_add = strcmp(command, "add") == 0;
-        liver_node **link = NULL;
-        if (!is_add && list_find_number(head, number, &link) != OK) {
+        const Liver *existing = NULL;
+        if (!is_add && (number == 0 || list_get_at(*head, number - 1, &existing) != OK)) {
             fprintf(stderr, "Error: there is no resident number %zu\n", number);
             return OK;
         }

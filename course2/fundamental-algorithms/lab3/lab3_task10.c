@@ -437,6 +437,23 @@ status_code full_path(const char *path, char **full) {
     }
     return BAD_PATH;
 }
+
+/* Сравнение двух строк без учета регистра (в Windows пути IN.TXT и in.txt - один файл) */
+status_code equal_ignore_case(const char *s1, const char *s2, int *equal) {
+    if (s1 == NULL || s2 == NULL || equal == NULL) {
+        return INVALID_ARGS;
+    }
+    size_t i = 0;
+    while (s1[i] != '\0' && s2[i] != '\0') {
+        if (tolower((unsigned char)s1[i]) != tolower((unsigned char)s2[i])) {
+            *equal = 0;
+            return OK;
+        }
+        i++;
+    }
+    *equal = (s1[i] == '\0' && s2[i] == '\0');
+    return OK;
+}
 #endif
 
 /* Ведут ли два пути к одному файлу (Linux - номера устройства и файла, Windows - полные пути) */
@@ -455,8 +472,8 @@ status_code same_file(const char *path1, const char *path2, int *equal) {
         free(full2);
         return ALLOC_ERROR;
     }
-    if (sc1 == OK && sc2 == OK && _stricmp(full1, full2) == 0) {
-        *equal = 1;
+    if (sc1 == OK && sc2 == OK) {
+        equal_ignore_case(full1, full2, equal);
     }
     free(full1);
     free(full2);

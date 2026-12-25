@@ -334,13 +334,15 @@ status_code find_or_add_vehicle(vehicle_node **head, const char *number, vehicle
     if (head == NULL || number == NULL || vehicle == NULL) {
         return INVALID_ARGS;
     }
-    /* link - указатель на поле next предыдущего элемента (или на голову): через него вставляем */
-    vehicle_node **link = head;
-    while (*link != NULL && strcmp((*link)->number, number) < 0) {
-        link = &(*link)->next;
+    /* prev - предыдущий узел (NULL, если вставка в начало), curr - текущий */
+    vehicle_node *prev = NULL;
+    vehicle_node *curr = *head;
+    while (curr != NULL && strcmp(curr->number, number) < 0) {
+        prev = curr;
+        curr = curr->next;
     }
-    if (*link != NULL && strcmp((*link)->number, number) == 0) {
-        *vehicle = *link;
+    if (curr != NULL && strcmp(curr->number, number) == 0) {
+        *vehicle = curr;
         return OK;
     }
     vehicle_node *node = (vehicle_node *)malloc(sizeof(vehicle_node));
@@ -352,8 +354,12 @@ status_code find_or_add_vehicle(vehicle_node **head, const char *number, vehicle
         return ALLOC_ERROR;
     }
     node->stops = NULL;
-    node->next = *link;
-    *link = node;
+    node->next = curr;
+    if (prev == NULL) {
+        *head = node;
+    } else {
+        prev->next = node;
+    }
     *vehicle = node;
     return OK;
 }
@@ -363,13 +369,19 @@ status_code insert_stop(stop_node **head, stop_node *stop) {
     if (head == NULL || stop == NULL) {
         return INVALID_ARGS;
     }
-    stop_node **link = head;
-    while (*link != NULL && ((*link)->arrival < stop->arrival
-                             || ((*link)->arrival == stop->arrival && (*link)->departure <= stop->departure))) {
-        link = &(*link)->next;
+    stop_node *prev = NULL;
+    stop_node *curr = *head;
+    while (curr != NULL && (curr->arrival < stop->arrival
+                            || (curr->arrival == stop->arrival && curr->departure <= stop->departure))) {
+        prev = curr;
+        curr = curr->next;
     }
-    stop->next = *link;
-    *link = stop;
+    stop->next = curr;
+    if (prev == NULL) {
+        *head = stop;
+    } else {
+        prev->next = stop;
+    }
     return OK;
 }
 

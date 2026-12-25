@@ -226,18 +226,30 @@ status_code tree_add_word(tree_node **root, const char *word, const size_t lengt
     if (root == NULL || word == NULL) {
         return INVALID_ARGS;
     }
-    tree_node **link = root;   /* поле, куда повесить новый узел */
-    while (*link != NULL) {
-        int order = strcmp(word, (*link)->word);
+    if (*root == NULL) {
+        return node_create(word, length, 1, root);
+    }
+    tree_node *curr = *root;
+    while (1) {
+        int order = strcmp(word, curr->word);
         if (order == 0) {
-            if ((*link)->count < LLONG_MAX) {
-                (*link)->count++;
+            if (curr->count < LLONG_MAX) {
+                curr->count++;
             }
             return OK;
         }
-        link = order < 0 ? &(*link)->left : &(*link)->right;
+        if (order < 0) {
+            if (curr->left == NULL) {
+                return node_create(word, length, 1, &curr->left);
+            }
+            curr = curr->left;
+        } else {
+            if (curr->right == NULL) {
+                return node_create(word, length, 1, &curr->right);
+            }
+            curr = curr->right;
+        }
     }
-    return node_create(word, length, 1, link);
 }
 
 /* Сколько раз встретилось слово (0 - ни разу) */
@@ -466,11 +478,10 @@ status_code tree_load(FILE *in, tree_node **root) {
         tree_node *parent = NULL;
         int is_right = 0;
         load_stack_pop(&slots, &parent, &is_right);
-        tree_node **slot = parent == NULL ? root : (is_right ? &parent->right : &parent->left);
         int c = fgetc(in);
         if (c == '-') {
+            /* у нового узла left и right уже NULL, поэтому просто проверяем конец строки */
             sc = fgetc(in) == '\n' ? OK : BAD_FORMAT;
-            *slot = NULL;
             continue;
         }
         if (c != '+' || fgetc(in) != ' ') {
@@ -496,15 +507,23 @@ status_code tree_load(FILE *in, tree_node **root) {
         if (sc == OK && (fread(word, 1, (size_t)length, in) != (size_t)length || fgetc(in) != '\n')) {
             sc = BAD_FORMAT;
         }
+        tree_node *created = NULL;
         if (sc == OK) {
-            sc = node_create(word, (size_t)length, (long long)count, slot);
+            sc = node_create(word, (size_t)length, (long long)count, &created);
         }
         free(word);
         if (sc == OK) {
-            sc = load_stack_push(&slots, *slot, 1);
+            if (parent == NULL) {
+                *root = created;
+            } else if (is_right) {
+                parent->right = created;
+            } else {
+                parent->left = created;
+            }
+            sc = load_stack_push(&slots, created, 1);
         }
         if (sc == OK) {
-            sc = load_stack_push(&slots, *slot, 0);
+            sc = load_stack_push(&slots, created, 0);
         }
     }
     load_stack_free(&slots);
@@ -703,6 +722,23 @@ status_code full_path(const char *path, char **full) {
     }
     return BAD_PATH;
 }
+
+/* Сравнение двух строк без учета регистра (в Windows пути IN.TXT и in.txt - один файл) */
+status_code equal_ignore_case(const char *s1, const char *s2, int *equal) {
+    if (s1 == NULL || s2 == NULL || equal == NULL) {
+        return INVALID_ARGS;
+    }
+    size_t i = 0;
+    while (s1[i] != '\0' && s2[i] != '\0') {
+        if (tolower((unsigned char)s1[i]) != tolower((unsigned char)s2[i])) {
+            *equal = 0;
+            return OK;
+        }
+        i++;
+    }
+    *equal = (s1[i] == '\0' && s2[i] == '\0');
+    return OK;
+}
 #endif
 
 /* Ведут ли два пути к одному файлу (сравниваются файлы, а не строки путей) */
@@ -721,8 +757,8 @@ status_code same_file(const char *path1, const char *path2, int *equal) {
         free(full2);
         return ALLOC_ERROR;
     }
-    if (sc1 == OK && sc2 == OK && _stricmp(full1, full2) == 0) {
-        *equal = 1;
+    if (sc1 == OK && sc2 == OK) {
+        equal_ignore_case(full1, full2, equal);
     }
     free(full1);
     free(full2);
